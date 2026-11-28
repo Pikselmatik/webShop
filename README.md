@@ -20,15 +20,19 @@ update public.profiles set role = 'admin'
 where id = (select id from auth.users where email = 'yonetici@ornek.com');
 ```
 
-## Roller
+## Roller ve izinler
 
-| Rol | Yapabildikleri |
+Yetkiler izin tabanlıdır (`roles`, `permissions`, `role_permissions`). Üç sistem rolü varsayılan izinlerle gelir; yönetici Yönetim > Roller ve izinler sayfasından yeni rol / izin oluşturup her rolün izinlerini seçebilir.
+
+| Rol | Varsayılan izinler |
 | --- | --- |
-| Müşteri | Yönetici onayından sonra fiyatları görür, kendi adına sipariş verir. |
-| Satış temsilcisi (`sales_rep`) | Kendisine atanmış müşterileri görür; sepette müşteriyi seçip onun adına sipariş verir. |
-| Yönetici (`admin`) | Her şey: üye onayı, rol ve temsilci atama, sipariş durumu, ürün/fiyat/stok, popüler kategoriler. |
+| Müşteri (`customer`) | Fiyatları görür, kendi adına sipariş verir (yönetici onayından sonra). |
+| Satış temsilcisi (`sales_rep`) | Atanmış müşterilerin siparişlerini görür, onlar adına sipariş verir, sipariş durumunu günceller ("Onay bekleyenler" sayfası). |
+| Yönetici (`admin`) | Tüm izinler (değiştirilemez, silinemez). |
 
-Rol ve temsilci ataması Yönetim > Üyeler ekranından yapılır. Popüler kategoriler Yönetim > Kategoriler'den sabitlenir; boş kalan yerler son 90 günün satışına göre dolar.
+- Siteden kayıt olan herkes müşteridir ve yönetici onayını bekler.
+- Satış temsilcisi, yönetici veya özel rollerdeki hesaplar Yönetim > Üyeler > Personel ekle ile açılır (`admin-create-user` Edge Function).
+- Yöneticinin oluşturduğu yeni izinler, kodda kullanılana kadar yalnız etikettir.
 
 ## Veritabanı testleri (yerel PostgreSQL)
 
