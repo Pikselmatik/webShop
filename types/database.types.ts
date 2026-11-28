@@ -343,11 +343,10 @@ export type Database = {
           full_name: string
           id: string
           phone: string
-          plan_tier: string
           role: string
           sales_rep_id: string | null
-          subscription_status: string
           tax_number: string | null
+          tax_office: string | null
           updated_at: string
         }
         Insert: {
@@ -361,11 +360,10 @@ export type Database = {
           full_name?: string
           id: string
           phone?: string
-          plan_tier?: string
           role?: string
           sales_rep_id?: string | null
-          subscription_status?: string
           tax_number?: string | null
+          tax_office?: string | null
           updated_at?: string
         }
         Update: {
@@ -379,11 +377,10 @@ export type Database = {
           full_name?: string
           id?: string
           phone?: string
-          plan_tier?: string
           role?: string
           sales_rep_id?: string | null
-          subscription_status?: string
           tax_number?: string | null
+          tax_office?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -495,6 +492,7 @@ export type Database = {
       }
       has_permission: { Args: { p_permission: string }; Returns: boolean }
       is_admin: { Args: never; Returns: boolean }
+      member_email: { Args: { p_user_id: string }; Returns: string }
       my_notifications: { Args: never; Returns: Json }
       my_permissions: { Args: never; Returns: string[] }
       is_approved_customer: { Args: never; Returns: boolean }

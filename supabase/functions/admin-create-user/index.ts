@@ -58,13 +58,16 @@ Deno.serve(async (req) => {
   }
   const { data: roleRow } = await asCaller.from('roles').select('key').eq('key', role).maybeSingle();
   if (!roleRow) return json(400, { error: 'Rol bulunamadı' });
+  if (role === 'customer') return json(400, { error: 'Müşteriler siteden kayıt olur; personel rolü seçin' });
 
   const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: created, error: createError } = await admin.auth.admin.createUser({
     email,
     password,
     email_confirm: true,
-    user_metadata: { full_name: fullName, phone, address: '', country: 'Türkiye' },
+    // Rol yalnız app_metadata ile verilir (istemci değiştiremez); handle_new_user profili bu rolle, onaylı açar.
+    app_metadata: { role },
+    user_metadata: { full_name: fullName, phone, address: '', country: '' },
   });
   if (createError || !created.user) {
     const exists = /already|registered|exists/i.test(createError?.message ?? '');
@@ -73,7 +76,7 @@ Deno.serve(async (req) => {
 
   const { error: profileError } = await admin
     .from('profiles')
-    .update({ role, approval_status: 'approved', approved_at: new Date().toISOString(), approved_by: userData.user.id })
+    .update({ approved_by: userData.user.id })
     .eq('id', created.user.id);
   if (profileError) {
     await admin.auth.admin.deleteUser(created.user.id);
