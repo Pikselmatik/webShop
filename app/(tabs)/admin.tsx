@@ -3,7 +3,8 @@ import { useMemo, useState } from 'react';
 import { Switch, View } from 'react-native';
 
 import { OrderStatusChip } from '@/components/features';
-import { Banner, Button, Card, Chip, Loading, Screen, Text, TextField } from '@/components/ui';
+import { PageHeader } from '@/components/layout';
+import { Banner, Button, Card, Chip, Loading, Screen, SearchField, Text, TextField } from '@/components/ui';
 import { useAsync } from '@/hooks/useAsync';
 import { useColors } from '@/hooks/useColors';
 import { usePrices } from '@/hooks/usePrices';
@@ -32,8 +33,8 @@ export default function AdminScreen() {
 
   return (
     <Screen>
-      <Text variant="headline-medium">Yönetim</Text>
-      <View className="my-3 flex-row gap-2">
+      <PageHeader title="Yönetim" subtitle="Üyeler, siparişler ve ürünler" />
+      <View className="mb-4 flex-row flex-wrap gap-2">
         <Chip label="Üyeler" selected={tab === 'customers'} onPress={() => setTab('customers')} />
         <Chip label="Siparişler" selected={tab === 'orders'} onPress={() => setTab('orders')} />
         <Chip label="Ürünler" selected={tab === 'products'} onPress={() => setTab('products')} />
@@ -71,7 +72,7 @@ function AdminCustomers() {
       {customers.loading ? <Loading /> : null}
       {customers.data?.items.length === 0 ? <Text variant="body-medium">Bu durumda üye yok.</Text> : null}
       {customers.data?.items.map((u) => (
-        <Card key={u.id} variant="outlined" className="gap-2 p-4">
+        <Card key={u.id} variant="outlined" className="gap-2 p-5">
           <View className="flex-row items-center justify-between gap-2">
             <Text variant="title-small" className="flex-1">
               {u.full_name || 'İsimsiz üye'}
@@ -139,7 +140,7 @@ function AdminOrders() {
       {orders.loading ? <Loading /> : null}
       {orders.data?.items.length === 0 ? <Text variant="body-medium">Sipariş yok.</Text> : null}
       {orders.data?.items.map((o) => (
-        <Card key={o.id} variant="outlined" className="gap-2 p-4">
+        <Card key={o.id} variant="outlined" className="gap-2 p-5">
           <View className="flex-row items-center justify-between">
             <Text variant="title-small">#{o.id.slice(0, 8).toUpperCase()}</Text>
             <OrderStatusChip status={o.status} />
@@ -175,7 +176,7 @@ function AdminProducts() {
   const { prices } = usePrices(ids);
   return (
     <View className="gap-3">
-      <TextField label="Ürün ara" value={search} onChangeText={setSearch} autoCapitalize="none" />
+      <SearchField value={search} onChangeText={setSearch} placeholder="Ürün ara" accessibilityLabel="Ürün ara" />
       {list.error ? <Banner tone="error" message={list.error.message} /> : null}
       {list.products.map((p) => (
         <AdminProductRow key={`${p.id}-${prices[p.id]?.price ?? ''}`} product={p} price={prices[p.id]?.price} />
@@ -215,7 +216,7 @@ function AdminProductRow({ product, price }: { product: ProductWithCategory; pri
   };
 
   return (
-    <Card variant="outlined" className="gap-3 p-4">
+    <Card variant="outlined" className="gap-3 p-5">
       <View className="flex-row items-center justify-between gap-2">
         <View className="flex-1">
           <Text variant="title-small">{product.name}</Text>

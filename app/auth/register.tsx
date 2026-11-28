@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { ProfileFields } from '@/components/features';
+import { PageHeader } from '@/components/layout';
 import { Banner, Button, Card, Screen, Text, TextField } from '@/components/ui';
 import { signUp } from '@/services/auth';
 import { fieldErrors, registerSchema, type RegisterInput } from '@/services/validation';
@@ -49,10 +50,10 @@ export default function RegisterScreen() {
   };
 
   return (
-    <Screen edges={[]}>
-      <View className="w-full max-w-xl mx-auto">
-        <Card variant="outlined" className="gap-4 p-5">
-          <Text variant="headline-small">Kayıt ol</Text>
+    <Screen>
+      <View className="mx-auto w-full max-w-xl">
+        <PageHeader back title="Kayıt ol" subtitle="Yönetici onayından sonra fiyatları görüp sipariş verebilirsiniz." />
+        <Card variant="outlined" className="gap-4 p-6">
           <Text variant="body-medium" className="text-on-surface-variant">
             * ile işaretli alanlar zorunludur.
           </Text>
@@ -79,7 +80,7 @@ export default function RegisterScreen() {
           <ProfileFields values={values} errors={errors} onChange={(k) => set(k)} />
           {formError ? <Banner tone="error" message={formError} /> : null}
           {info ? <Banner tone="success" message={info} /> : null}
-          <Button title="Kayıt ol" onPress={submit} loading={loading} disabled={!!info} />
+          <Button title="Kayıt ol" size="lg" onPress={submit} loading={loading} disabled={!!info} />
           <Link href="/auth/login" replace className="min-h-12 justify-center self-center">
             <Text variant="label-large" className="text-primary">
               Zaten üye misiniz? Giriş yapın

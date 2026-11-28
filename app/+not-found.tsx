@@ -9,7 +9,7 @@ export default function NotFound() {
       <EmptyState
         icon="error-outline"
         title="Aradığınız sayfa bulunamadı"
-        action={<Button title="Mağazaya dön" onPress={() => router.replace('/')} />}
+        action={<Button title="Mağazaya dön" variant="dark" onPress={() => router.replace('/')} />}
       />
     </>
   );

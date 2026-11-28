@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { ProfileForm } from '@/components/features';
-import { Banner, Button, Card, Loading, Screen, Text } from '@/components/ui';
+import { PageHeader } from '@/components/layout';
+import { Avatar, Banner, Button, Card, Loading, Pill, Screen, Text } from '@/components/ui';
 import { useSession } from '@/hooks/useSession';
 import { useSubscription } from '@/hooks/useSubscription';
 import { updateMyProfile } from '@/services/profile';
@@ -18,13 +19,18 @@ export default function AccountScreen() {
   if (!session) {
     return (
       <Screen>
-        <Text variant="headline-medium">Hesabım</Text>
-        <Card variant="filled" className="mt-4 gap-3 p-4">
-          <Text variant="body-large">
+        <PageHeader title="Hesabım" />
+        <Card variant="promo-butter" className="max-w-xl gap-4 p-6">
+          <Text variant="headline-small" className="text-on-promo">
+            Toptan fiyatlar üyelere özel
+          </Text>
+          <Text variant="body-large" className="text-on-promo/80">
             Fiyatları görmek ve sipariş verebilmek için üye girişi yapın ya da yeni hesap oluşturun.
           </Text>
-          <Button title="Giriş yap" onPress={() => router.push('/auth/login')} />
-          <Button title="Kayıt ol" variant="outlined" onPress={() => router.push('/auth/register')} />
+          <View className="flex-row flex-wrap gap-3">
+            <Button title="Giriş yap" variant="dark" onPress={() => router.push('/auth/login')} />
+            <Button title="Kayıt ol" variant="outlined" onPress={() => router.push('/auth/register')} />
+          </View>
         </Card>
       </Screen>
     );
@@ -32,13 +38,29 @@ export default function AccountScreen() {
 
   return (
     <Screen>
-      <Text variant="headline-medium">Hesabım</Text>
-      <Text variant="body-medium" className="mb-4 text-on-surface-variant">
-        {session.user.email} · {isAdmin ? 'Yönetici' : 'Müşteri'} · Plan: {subscription.tier}
-      </Text>
+      <PageHeader title="Hesabım" />
+      <Card variant="promo-lilac" className="mb-6 flex-row flex-wrap items-center gap-4 p-6">
+        <Avatar name={profile?.full_name} size={64} onTint />
+        <View className="min-w-48 flex-1 gap-1">
+          <Text variant="title-large" className="text-on-promo">
+            {profile?.full_name || 'Üye'}
+          </Text>
+          <Text variant="body-medium" className="text-on-promo/70">
+            {session.user.email}
+          </Text>
+        </View>
+        <View className="flex-row flex-wrap gap-2">
+          <Pill label={isAdmin ? 'Yönetici' : 'Müşteri'} tone="surface" icon={isAdmin ? 'tune' : 'person-outline'} />
+          <Pill
+            label={isAdmin || isApproved ? 'Onaylı' : profile?.approval_status === 'rejected' ? 'Reddedildi' : 'Onay bekliyor'}
+            tone={isAdmin || isApproved ? 'success' : profile?.approval_status === 'rejected' ? 'danger' : 'warning'}
+          />
+          <Pill label={`Plan: ${subscription.tier}`} tone="surface" />
+        </View>
+      </Card>
       {profile && !isApproved ? (
         <Banner
-          tone={profile.approval_status === 'rejected' ? 'error' : 'info'}
+          tone={profile.approval_status === 'rejected' ? 'error' : 'warning'}
           className="mb-3"
           message={
             profile.approval_status === 'rejected'
@@ -49,10 +71,10 @@ export default function AccountScreen() {
       ) : null}
 
       <View className="gap-3">
-        <Button title="Siparişlerim" icon="receipt-long" variant="tonal" onPress={() => router.push('/orders')} />
+        <Button title="Siparişlerim" icon="receipt-long" variant="tonal" className="self-start" onPress={() => router.push('/orders')} />
 
-        <Card variant="outlined" className="gap-4 p-4">
-          <Text variant="title-medium">Müşteri bilgileri</Text>
+        <Card variant="outlined" className="max-w-3xl gap-4 p-6">
+          <Text variant="title-large">Müşteri bilgileri</Text>
           {!profileComplete ? (
             <Banner tone="error" message="Sipariş verebilmek için zorunlu alanları doldurun." />
           ) : null}
@@ -74,7 +96,7 @@ export default function AccountScreen() {
           )}
         </Card>
 
-        <Button title="Çıkış yap" icon="logout" variant="text" onPress={() => void signOut()} />
+        <Button title="Çıkış yap" icon="logout" variant="text" className="self-start" onPress={() => void signOut()} />
       </View>
     </Screen>
   );
