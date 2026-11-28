@@ -23,7 +23,6 @@ export const PERMISSIONS = {
   viewAssigned: 'orders.view_assigned',
   updateStatus: 'orders.update_status',
   ordersViewAll: 'orders.view_all',
-  approveStatusChanges: 'orders.approve_status_changes',
   membersView: 'members.view',
   membersApprove: 'members.approve',
   membersManage: 'members.manage',
@@ -126,7 +125,6 @@ export async function getMyPermissions(): Promise<string[]> {
 
 const notificationsSchema = z.object({
   pending_members: z.coerce.number().default(0),
-  pending_status_requests: z.coerce.number().default(0),
   pending_orders: z.coerce.number().default(0),
 });
 export type Notifications = z.infer<typeof notificationsSchema>;

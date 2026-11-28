@@ -118,7 +118,6 @@ export function Sidebar({ compact, width }: { compact: boolean; width: number })
   const badges: Partial<Record<NavItem['key'], number>> = {
     approvals: notes.pending_orders,
     customers: notes.pending_members,
-    allOrders: notes.pending_status_requests,
   };
   const badgeFor = (key: NavItem['key']) => {
     const n = badges[key] ?? 0;

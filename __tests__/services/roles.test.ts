@@ -77,8 +77,8 @@ describe('roller', () => {
 
 describe('bildirimler ve personel', () => {
   it('bildirim sayılarını sayıya çevirir', async () => {
-    mockRpc.mockResolvedValue({ data: { pending_members: '2', pending_status_requests: 0, pending_orders: 3 }, error: null });
-    await expect(getNotifications()).resolves.toEqual({ pending_members: 2, pending_status_requests: 0, pending_orders: 3 });
+    mockRpc.mockResolvedValue({ data: { pending_members: '2', pending_orders: 3 }, error: null });
+    await expect(getNotifications()).resolves.toEqual({ pending_members: 2, pending_orders: 3 });
   });
 
   it('müşteri rolünde personel açılmaz; fonksiyon hatası iletilir', async () => {

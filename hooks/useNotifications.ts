@@ -6,7 +6,7 @@ import { useAsync } from './useAsync';
 import { useCatalogVersion } from './useDataVersion';
 import { useSession } from './useSession';
 
-const EMPTY: Notifications = { pending_members: 0, pending_status_requests: 0, pending_orders: 0 };
+const EMPTY: Notifications = { pending_members: 0, pending_orders: 0 };
 export const NOTIFICATION_REFRESH_MS = 60_000;
 
 /** Bekleyen işlerin sayıları (izne göre); dakikada bir ve veri değişince yenilenir. */
@@ -24,5 +24,5 @@ export function useNotifications(): Notifications & { reload: () => void } {
 }
 
 export function notificationTotal(n: Notifications): number {
-  return n.pending_members + n.pending_status_requests + n.pending_orders;
+  return n.pending_members + n.pending_orders;
 }

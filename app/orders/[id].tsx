@@ -8,11 +8,11 @@ import { Card, EmptyState, Loading, Pill, Screen, Text } from '@/components/ui';
 import { useAsync } from '@/hooks/useAsync';
 import { useSession } from '@/hooks/useSession';
 import { formatDate, formatPrice } from '@/services/format';
-import { getOrder } from '@/services/orders';
+import { canDecideOrder, getOrder } from '@/services/orders';
 
 export default function OrderDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { isSalesRep } = useSession();
+  const { can, isAdmin } = useSession();
   const { data: order, loading, reload } = useAsync(() => getOrder(id), [id]);
 
   if (loading && !order) return <Loading />;
@@ -28,7 +28,10 @@ export default function OrderDetailScreen() {
             <Pill icon="badge" tone="primary" label={`Giren: ${order.creator.full_name}`} />
           ) : null}
         </View>
-        {isSalesRep ? <OrderStatusManager orderId={order.id} status={order.status} onChanged={reload} /> : null}
+        {/* Müşterinin verdiği bekleyen sipariş temsilcinin onayına düşer; temsilcinin aldığı sipariş zaten onaylıdır. */}
+        {!isAdmin && can('orders.update_status') && canDecideOrder(order) ? (
+          <OrderStatusManager orderId={order.id} onChanged={reload} />
+        ) : null}
 
         <Card variant="outlined" className="gap-3 p-6">
           <Text variant="title-medium">Ürünler ({order.items.length})</Text>

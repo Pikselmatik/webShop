@@ -76,7 +76,7 @@ export default function TabsLayout() {
           tabBarIcon: icon('tune'),
           // href: null kullanılmaz; profil yüklenmeden önce doğrudan /admin adresine gelen yönetici yönlendirilirdi.
           // Yetki kontrolü ekranın kendisinde ve veritabanında (RLS) yapılır.
-          tabBarBadge: notes.pending_members + notes.pending_status_requests > 0 ? notes.pending_members + notes.pending_status_requests : undefined,
+          tabBarBadge: notes.pending_members > 0 ? notes.pending_members : undefined,
           tabBarItemStyle: adminArea ? { minHeight: 56 } : { display: 'none' },
         }}
       />
