@@ -12,13 +12,16 @@ const colors = Object.fromEntries(
   tokenNames.map((name) => [name, `rgb(var(--color-${name}) / <alpha-value>)`]),
 );
 
+// Kalınlık özel font dosyasıyla verilir (fontFamilies); fontWeight eklenmez, yoksa web'de sahte kalınlık oluşur.
 const fontSize = Object.fromEntries(
   [...themeSource.matchAll(/'([a-z]+-[a-z]+)': \{ fontSize: (\d+), lineHeight: (\d+), fontWeight: '(\d+)' \}/g)].map(
-    ([, name, size, lineHeight, fontWeight]) => [
-      name,
-      [`${size}px`, { lineHeight: `${lineHeight}px`, fontWeight }],
-    ],
+    ([, name, size, lineHeight]) => [name, [`${size}px`, { lineHeight: `${lineHeight}px` }]],
   ),
+);
+
+const fontBlock = themeSource.match(/export const fontFamilies = \{([\s\S]*?)\} as const/)[1];
+const fontFamily = Object.fromEntries(
+  [...fontBlock.matchAll(/'(\d00)': '([A-Za-z0-9_]+)'/g)].map(([, weight, family]) => [`w${weight}`, [family]]),
 );
 
 /** @type {import('tailwindcss').Config} */
@@ -33,6 +36,7 @@ module.exports = {
     extend: {
       colors,
       fontSize,
+      fontFamily,
     },
   },
   plugins: [],
