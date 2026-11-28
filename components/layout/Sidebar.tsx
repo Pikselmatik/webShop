@@ -5,7 +5,9 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
 import { Avatar, Button, cn, IconButton, Text } from '@/components/ui';
 import { promoTones } from '@/constants/theme';
+import { FEATURES } from '@/constants/features';
 import { useAsync } from '@/hooks/useAsync';
+import { useCatalogVersion } from '@/hooks/useDataVersion';
 import { useCart } from '@/hooks/useCart';
 import { useColors } from '@/hooks/useColors';
 import { useSession } from '@/hooks/useSession';
@@ -102,7 +104,12 @@ export function Sidebar({ compact, width }: { compact: boolean; width: number })
   const { count } = useCart();
   const { isSignedIn, isAdmin, isSalesRep, profile, isApproved, signOut } = useSession();
   // Yöneticinin sabitledikleri önce, kalanı satışa göre (veritabanında popular_categories).
-  const categories = useAsync(() => listPopularCategories(5), []);
+  // Özellik şimdilik pasif (constants/features.ts); açıkken yönetimdeki değişiklikte yenilenir.
+  const catalogVersion = useCatalogVersion();
+  const categories = useAsync(
+    () => (FEATURES.popularCategories ? listPopularCategories(5) : Promise.resolve([])),
+    [catalogVersion],
+  );
   const items = visibleNavItems({ isSignedIn, isAdmin });
 
   return (
