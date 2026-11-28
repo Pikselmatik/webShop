@@ -1,5 +1,9 @@
 /**
- * Material Design 3 renk token'ları, elevation ve tipografi ölçekleri.
+ * Tasarım token'ları: Material Design 3 rol adları + modern "bento" e-ticaret görünümü.
+ *
+ * Görsel dil: açık gri tuval (`background`) üzerinde beyaz yüzeyler (`surface`),
+ * canlı mavi vurgu (`primary`), koyu "mürekkep" seçili durumlar (`inverse-surface`)
+ * ve kampanya / kategori kutuları için pastel tonlar (`promo-*`).
  *
  * Bu dosya token'ların tek kaynağıdır. Aynı değerler NativeWind için `global.css`
  * içinde CSS değişkeni olarak tanımlıdır; `__tests__/theme.test.ts` ikisinin
@@ -39,6 +43,12 @@ export const tokenNames = [
   'outline-variant',
   'inverse-surface',
   'inverse-on-surface',
+  'promo-sky',
+  'promo-mint',
+  'promo-butter',
+  'promo-peach',
+  'promo-lilac',
+  'on-promo',
 ] as const;
 
 export type ColorToken = (typeof tokenNames)[number];
@@ -46,74 +56,90 @@ export type ColorScheme = 'light' | 'dark';
 
 export const colors: Record<ColorScheme, Record<ColorToken, string>> = {
   light: {
-    primary: '#3B5BA9',
+    primary: '#3355FF',
     'on-primary': '#FFFFFF',
-    'primary-container': '#DAE2FF',
-    'on-primary-container': '#001A43',
-    secondary: '#575E71',
+    'primary-container': '#E5EAFF',
+    'on-primary-container': '#0B1A66',
+    secondary: '#1C1D22',
     'on-secondary': '#FFFFFF',
-    'secondary-container': '#DBE2F9',
-    'on-secondary-container': '#141B2C',
-    tertiary: '#006A60',
+    'secondary-container': '#EEF0F4',
+    'on-secondary-container': '#1C1D22',
+    tertiary: '#E8553D',
     'on-tertiary': '#FFFFFF',
-    'tertiary-container': '#9EF2E4',
-    'on-tertiary-container': '#00201C',
-    error: '#BA1A1A',
+    'tertiary-container': '#FFE4DC',
+    'on-tertiary-container': '#5A1608',
+    error: '#D92D20',
     'on-error': '#FFFFFF',
-    'error-container': '#FFDAD6',
-    'on-error-container': '#410002',
-    background: '#FAF9FF',
-    'on-background': '#1A1B21',
-    surface: '#FAF9FF',
-    'on-surface': '#1A1B21',
-    'surface-variant': '#E1E2EC',
-    'on-surface-variant': '#44464F',
+    'error-container': '#FEE4E2',
+    'on-error-container': '#7A1A12',
+    background: '#EEF0F3',
+    'on-background': '#121317',
+    surface: '#FFFFFF',
+    'on-surface': '#121317',
+    'surface-variant': '#F1F2F5',
+    'on-surface-variant': '#646876',
     'surface-container-lowest': '#FFFFFF',
-    'surface-container-low': '#F4F3FA',
-    'surface-container': '#EEEDF4',
-    'surface-container-high': '#E8E7EF',
-    'surface-container-highest': '#E2E2E9',
-    outline: '#757780',
-    'outline-variant': '#C5C6D0',
-    'inverse-surface': '#2F3036',
-    'inverse-on-surface': '#F1F0F7',
+    'surface-container-low': '#F6F7F9',
+    'surface-container': '#F0F1F4',
+    'surface-container-high': '#E9EBEF',
+    'surface-container-highest': '#E2E4E9',
+    outline: '#9A9EAA',
+    'outline-variant': '#E6E8EC',
+    'inverse-surface': '#16171B',
+    'inverse-on-surface': '#FFFFFF',
+    'promo-sky': '#DCEBFF',
+    'promo-mint': '#DCF3E4',
+    'promo-butter': '#FFF0BF',
+    'promo-peach': '#FFE3D6',
+    'promo-lilac': '#ECE5FF',
+    'on-promo': '#16171B',
   },
   dark: {
-    primary: '#B1C5FF',
-    'on-primary': '#002C6E',
-    'primary-container': '#1F428F',
-    'on-primary-container': '#DAE2FF',
-    secondary: '#BFC6DC',
-    'on-secondary': '#293041',
-    'secondary-container': '#3F4759',
-    'on-secondary-container': '#DBE2F9',
-    tertiary: '#82D5C8',
-    'on-tertiary': '#003731',
-    'tertiary-container': '#005048',
-    'on-tertiary-container': '#9EF2E4',
-    error: '#FFB4AB',
-    'on-error': '#690005',
-    'error-container': '#93000A',
-    'on-error-container': '#FFDAD6',
-    background: '#121318',
-    'on-background': '#E2E2E9',
-    surface: '#121318',
-    'on-surface': '#E2E2E9',
-    'surface-variant': '#44464F',
-    'on-surface-variant': '#C5C6D0',
-    'surface-container-lowest': '#0C0E13',
-    'surface-container-low': '#1A1B21',
-    'surface-container': '#1E1F25',
-    'surface-container-high': '#282A2F',
-    'surface-container-highest': '#33353A',
-    outline: '#8F9099',
-    'outline-variant': '#44464F',
-    'inverse-surface': '#E2E2E9',
-    'inverse-on-surface': '#2F3036',
+    primary: '#8DA2FF',
+    'on-primary': '#0A1A6B',
+    'primary-container': '#26368F',
+    'on-primary-container': '#E5EAFF',
+    secondary: '#EDEEF2',
+    'on-secondary': '#16171B',
+    'secondary-container': '#26282E',
+    'on-secondary-container': '#EDEEF2',
+    tertiary: '#FF8A73',
+    'on-tertiary': '#4A1206',
+    'tertiary-container': '#5C2416',
+    'on-tertiary-container': '#FFE4DC',
+    error: '#FF8A80',
+    'on-error': '#5C0A05',
+    'error-container': '#7A1A12',
+    'on-error-container': '#FEE4E2',
+    background: '#08090B',
+    'on-background': '#ECEDF1',
+    surface: '#121317',
+    'on-surface': '#ECEDF1',
+    'surface-variant': '#1D1F24',
+    'on-surface-variant': '#A2A6B3',
+    'surface-container-lowest': '#0C0D10',
+    'surface-container-low': '#191A1F',
+    'surface-container': '#1E2026',
+    'surface-container-high': '#26282E',
+    'surface-container-highest': '#2F3138',
+    outline: '#6E7280',
+    'outline-variant': '#2A2C33',
+    'inverse-surface': '#ECEDF1',
+    'inverse-on-surface': '#16171B',
+    'promo-sky': '#16263D',
+    'promo-mint': '#12301F',
+    'promo-butter': '#352C10',
+    'promo-peach': '#3A2016',
+    'promo-lilac': '#261F40',
+    'on-promo': '#ECEDF1',
   },
 };
 
-/** M3 elevation seviyeleri (dp). Gölge yerine yüzey tonu ile birlikte kullanılır. */
+/** Kampanya / kategori kutularında sırayla kullanılan pastel tonlar. */
+export const promoTones = ['promo-sky', 'promo-mint', 'promo-butter', 'promo-peach', 'promo-lilac'] as const;
+export type PromoTone = (typeof promoTones)[number];
+
+/** Elevation seviyeleri (dp). Gölge yerine çoğunlukla yüzey tonu ile birlikte kullanılır. */
 export const elevation = {
   level0: 0,
   level1: 1,
@@ -123,22 +149,38 @@ export const elevation = {
   level5: 12,
 } as const;
 
-/** M3 tipografi ölçeği: [fontSize, lineHeight, fontWeight] */
+/**
+ * Yazı tipi: Plus Jakarta Sans (her ağırlık ayrı dosya olarak yüklenir).
+ * Özel fontlarda kalınlık `fontWeight` ile değil doğru dosya seçilerek verilir;
+ * aksi hâlde web'de tarayıcı sahte kalınlık üretir. `Text` bileşeni bunu otomatik yapar.
+ */
+export const fontFamilies = {
+  '400': 'PlusJakartaSans_400Regular',
+  '500': 'PlusJakartaSans_500Medium',
+  '600': 'PlusJakartaSans_600SemiBold',
+  '700': 'PlusJakartaSans_700Bold',
+  '800': 'PlusJakartaSans_800ExtraBold',
+} as const;
+
+/** Tipografi ölçeği: [fontSize, lineHeight, fontWeight] */
 export const typography = {
-  'display-small': { fontSize: 36, lineHeight: 44, fontWeight: '400' },
-  'headline-large': { fontSize: 32, lineHeight: 40, fontWeight: '400' },
-  'headline-medium': { fontSize: 28, lineHeight: 36, fontWeight: '400' },
-  'headline-small': { fontSize: 24, lineHeight: 32, fontWeight: '400' },
-  'title-large': { fontSize: 22, lineHeight: 28, fontWeight: '500' },
-  'title-medium': { fontSize: 16, lineHeight: 24, fontWeight: '500' },
-  'title-small': { fontSize: 14, lineHeight: 20, fontWeight: '500' },
+  'display-large': { fontSize: 48, lineHeight: 56, fontWeight: '800' },
+  'display-small': { fontSize: 36, lineHeight: 44, fontWeight: '800' },
+  'headline-large': { fontSize: 32, lineHeight: 40, fontWeight: '700' },
+  'headline-medium': { fontSize: 28, lineHeight: 36, fontWeight: '700' },
+  'headline-small': { fontSize: 24, lineHeight: 32, fontWeight: '700' },
+  'title-large': { fontSize: 20, lineHeight: 28, fontWeight: '700' },
+  'title-medium': { fontSize: 16, lineHeight: 24, fontWeight: '600' },
+  'title-small': { fontSize: 14, lineHeight: 20, fontWeight: '600' },
   'body-large': { fontSize: 16, lineHeight: 24, fontWeight: '400' },
   'body-medium': { fontSize: 14, lineHeight: 20, fontWeight: '400' },
   'body-small': { fontSize: 12, lineHeight: 16, fontWeight: '400' },
-  'label-large': { fontSize: 14, lineHeight: 20, fontWeight: '500' },
-  'label-medium': { fontSize: 12, lineHeight: 16, fontWeight: '500' },
-  'label-small': { fontSize: 11, lineHeight: 16, fontWeight: '500' },
+  'label-large': { fontSize: 14, lineHeight: 20, fontWeight: '600' },
+  'label-medium': { fontSize: 12, lineHeight: 16, fontWeight: '600' },
+  'label-small': { fontSize: 11, lineHeight: 16, fontWeight: '600' },
 } as const;
+
+export type TypographyVariant = keyof typeof typography;
 
 export function hexToRgbTriplet(hex: string): string {
   const value = hex.replace('#', '');

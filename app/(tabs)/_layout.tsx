@@ -3,6 +3,7 @@ import { Tabs } from 'expo-router/js-tabs';
 import type { ComponentProps } from 'react';
 import type { ColorValue } from 'react-native';
 
+import { fontFamilies } from '@/constants/theme';
 import { useCart } from '@/hooks/useCart';
 import { useColors } from '@/hooks/useColors';
 import { useIsWide } from '@/hooks/useIsWide';
@@ -21,9 +22,11 @@ const icon = (name: IconName) => {
   return render;
 };
 
+const hiddenTabBar = () => null;
+
 /**
- * Dar ekranlarda alt gezinme çubuğu (Bottom Navigation),
- * geniş ekranlarda sol gezinme rayı (Navigation Rail).
+ * Dar ekranlarda alt gezinme çubuğu. Geniş ekranlarda (web, iPad) gezinme AppShell'deki
+ * sol menüden yapılır; buradaki çubuk gizlenir.
  */
 export default function TabsLayout() {
   const c = useColors();
@@ -33,30 +36,30 @@ export default function TabsLayout() {
 
   return (
     <Tabs
+      tabBar={wide ? hiddenTabBar : undefined}
       screenOptions={{
         headerShown: false,
-        tabBarPosition: wide ? 'left' : 'bottom',
-        tabBarVariant: wide ? 'material' : 'uikit',
-        tabBarLabelPosition: wide ? 'below-icon' : undefined,
-        tabBarActiveTintColor: c['on-secondary-container'],
+        sceneStyle: { backgroundColor: 'transparent' },
+        tabBarActiveTintColor: c.primary,
         tabBarInactiveTintColor: c['on-surface-variant'],
-        tabBarActiveBackgroundColor: wide ? c['secondary-container'] : undefined,
-        tabBarStyle: { backgroundColor: c['surface-container'], borderColor: c['outline-variant'] },
+        tabBarLabelStyle: { fontFamily: fontFamilies['600'], fontSize: 11 },
+        tabBarStyle: { backgroundColor: c.surface, borderTopColor: c['outline-variant'] },
+        tabBarBadgeStyle: { backgroundColor: c.tertiary, color: c['on-tertiary'], fontFamily: fontFamilies['700'] },
         tabBarItemStyle: { minHeight: 56 },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Mağaza', tabBarIcon: icon('storefront') }} />
-      <Tabs.Screen name="categories" options={{ title: 'Kategoriler', tabBarIcon: icon('category') }} />
+      <Tabs.Screen name="index" options={{ title: 'Keşfet', tabBarIcon: icon('explore') }} />
+      <Tabs.Screen name="categories" options={{ title: 'Kategoriler', tabBarIcon: icon('grid-view') }} />
       <Tabs.Screen
         name="cart"
-        options={{ title: 'Sepet', tabBarIcon: icon('shopping-cart'), tabBarBadge: count > 0 ? count : undefined }}
+        options={{ title: 'Sepet', tabBarIcon: icon('shopping-bag'), tabBarBadge: count > 0 ? count : undefined }}
       />
-      <Tabs.Screen name="account" options={{ title: 'Hesabım', tabBarIcon: icon('person') }} />
+      <Tabs.Screen name="account" options={{ title: 'Hesabım', tabBarIcon: icon('person-outline') }} />
       <Tabs.Screen
         name="admin"
         options={{
           title: 'Yönetim',
-          tabBarIcon: icon('admin-panel-settings'),
+          tabBarIcon: icon('tune'),
           // href: null kullanılmaz; profil yüklenmeden önce doğrudan /admin adresine gelen yönetici yönlendirilirdi.
           // Yetki kontrolü ekranın kendisinde ve veritabanında (RLS) yapılır.
           tabBarItemStyle: isAdmin ? { minHeight: 56 } : { display: 'none' },

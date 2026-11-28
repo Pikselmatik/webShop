@@ -4,32 +4,36 @@ import { TextInput, View, type TextInputProps } from 'react-native';
 import { useColors } from '@/hooks/useColors';
 
 import { cn } from './cn';
-import { Text } from './Text';
+import { fontClass, Text } from './Text';
 
 export type TextFieldProps = TextInputProps & {
   label: string;
   error?: string;
   helper?: string;
   required?: boolean;
+  /** Gri (filled) bir kartın içindeyse beyaz zemin kullan */
+  onFilled?: boolean;
   className?: string;
 };
 
-/** M3 "outlined text field" */
-export function TextField({ label, error, helper, required, className, onFocus, onBlur, ...props }: TextFieldProps) {
+/** Dolgulu, yumuşak köşeli metin alanı; odakta mavi çerçeve alır. */
+export function TextField({ label, error, helper, required, onFilled, className, onFocus, onBlur, ...props }: TextFieldProps) {
   const c = useColors();
   const [focused, setFocused] = useState(false);
   return (
-    <View className={cn('gap-1', className)}>
-      <Text variant="body-small" className={cn(error ? 'text-error' : focused ? 'text-primary' : 'text-on-surface-variant')}>
+    <View className={cn('gap-1.5', className)}>
+      <Text variant="label-medium" className={cn(error ? 'text-error' : 'text-on-surface-variant')}>
         {label}
         {required ? ' *' : ''}
       </Text>
       <TextInput
         accessibilityLabel={label}
-        placeholderTextColor={c['on-surface-variant']}
+        placeholderTextColor={c.outline}
         className={cn(
-          'min-h-14 rounded-xl border bg-surface px-4 py-3 text-body-large text-on-surface',
-          error ? 'border-2 border-error' : focused ? 'border-2 border-primary' : 'border-outline',
+          'min-h-14 rounded-2xl border-2 px-4 py-3 text-body-large text-on-surface',
+          fontClass('body-large'),
+          onFilled || focused ? 'bg-surface' : 'bg-surface-container-low',
+          error ? 'border-error' : focused ? 'border-primary' : 'border-transparent',
         )}
         onFocus={(e) => {
           setFocused(true);

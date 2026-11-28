@@ -1,13 +1,16 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 import { View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ProductGrid } from '@/components/features';
-import { Banner, EmptyState, Loading, Text } from '@/components/ui';
+import { ProductGrid, SectionTitle } from '@/components/features';
+import { PageHeader } from '@/components/layout';
+import { Banner, cn, EmptyState, Loading } from '@/components/ui';
 import { useAsync } from '@/hooks/useAsync';
+import { useIsWide } from '@/hooks/useIsWide';
+import { usePriceAccess } from '@/hooks/usePriceAccess';
 import { usePrices } from '@/hooks/usePrices';
 import { useProductList } from '@/hooks/useProductList';
-import { usePriceAccess } from '@/hooks/usePriceAccess';
 import { getCategoryBySlug } from '@/services/catalog';
 
 export default function CategoryScreen() {
@@ -28,12 +31,13 @@ function CategoryProducts({
   name: string;
   description: string;
 }) {
+  const wide = useIsWide();
   const access = usePriceAccess();
   const list = useProductList({ categoryId });
   const ids = useMemo(() => list.products.map((p) => p.id), [list.products]);
   const { prices } = usePrices(ids);
   return (
-    <View className="flex-1 bg-background">
+    <SafeAreaView edges={wide ? [] : ['top']} className={cn('flex-1', wide ? 'bg-transparent' : 'bg-surface')}>
       <Stack.Screen options={{ title: name }} />
       <ProductGrid
         products={list.products}
@@ -43,15 +47,13 @@ function CategoryProducts({
         hasMore={list.hasMore}
         onLoadMore={list.loadMore}
         header={
-          <View className="gap-2 pt-4">
-            <Text variant="headline-small">{name}</Text>
-            <Text variant="body-medium" className="text-on-surface-variant">
-              {description}
-            </Text>
+          <View className="gap-4">
+            <PageHeader back title={name} subtitle={description} className="mb-2" />
             {list.error ? <Banner tone="error" message={list.error.message} /> : null}
+            <SectionTitle title="Ürünler" meta={list.total > 0 ? `${list.total} ürün` : undefined} />
           </View>
         }
       />
-    </View>
+    </SafeAreaView>
   );
 }

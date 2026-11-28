@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
+import { useIsWide } from '@/hooks/useIsWide';
+
 import { cn } from './cn';
 
 export type ScreenProps = {
@@ -11,11 +13,19 @@ export type ScreenProps = {
   className?: string;
 };
 
-/** Sayfa iskeleti: güvenli alan + geniş ekranlarda `max-w-5xl mx-auto` ortalama. */
+/**
+ * Sayfa iskeleti: güvenli alan + `max-w-6xl mx-auto` ortalama.
+ * Geniş düzende sayfa, AppShell'in beyaz panelinin içinde şeffaf arka planla durur.
+ */
 export function Screen({ children, scroll = true, edges = ['top'], className }: ScreenProps) {
-  const content = <View className={cn('w-full max-w-5xl mx-auto flex-1 px-4 py-4', className)}>{children}</View>;
+  const wide = useIsWide();
+  const content = (
+    <View className={cn('mx-auto w-full max-w-6xl flex-1 pb-10', wide ? 'px-8 pt-6' : 'px-4 pt-3', className)}>
+      {children}
+    </View>
+  );
   return (
-    <SafeAreaView edges={edges} className="flex-1 bg-background">
+    <SafeAreaView edges={wide ? [] : edges} className={cn('flex-1', wide ? 'bg-transparent' : 'bg-surface')}>
       {scroll ? (
         <ScrollView contentContainerClassName="flex-grow" keyboardShouldPersistTaps="handled">
           {content}

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
-import { Banner, Button, Chip, TextField } from '@/components/ui';
+import { Banner, Button, Chip, fontClass, IconButton, initials, Pill, SearchField, TextField } from '@/components/ui';
 import { defaultTextColor } from '@/components/ui/Text';
 
 describe('Button', () => {
@@ -47,5 +47,59 @@ describe('Text renk sınıfı', () => {
     expect(defaultTextColor('text-primary/50')).toBeUndefined();
     expect(defaultTextColor('text-center')).toBe('text-on-surface');
     expect(defaultTextColor(undefined)).toBe('text-on-surface');
+  });
+});
+
+describe('Text renk sınıfı (pastel tonlar)', () => {
+  it('promo renklerini de renk sınıfı sayar', () => {
+    expect(defaultTextColor('text-on-promo')).toBeUndefined();
+    expect(defaultTextColor('text-promo-mint')).toBeUndefined();
+  });
+});
+
+describe('fontClass', () => {
+  it('varyantın kalınlığına uygun font dosyasını seçer', () => {
+    expect(fontClass('body-medium')).toBe('font-w400');
+    expect(fontClass('label-large')).toBe('font-w600');
+    expect(fontClass('display-small')).toBe('font-w800');
+    expect(fontClass('body-medium', '700')).toBe('font-w700');
+  });
+});
+
+describe('initials / Avatar', () => {
+  it('ad ve soyaddan Türkçe kurallarla baş harf üretir', () => {
+    expect(initials('Deniz Yılmaz')).toBe('DY');
+    expect(initials('ışık ilker')).toBe('Iİ');
+    expect(initials('  Ayşe  ')).toBe('AY');
+    expect(initials('Ali Rıza Can')).toBe('AC');
+    expect(initials('')).toBe('?');
+    expect(initials(null)).toBe('?');
+  });
+});
+
+describe('SearchField', () => {
+  it('yazılanı iletir ve temizle butonu ile boşaltır', async () => {
+    const onChange = jest.fn();
+    const { rerender } = await render(<SearchField value="" onChangeText={onChange} accessibilityLabel="Ürün ara" />);
+    expect(screen.queryByRole('button', { name: 'Aramayı temizle' })).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText('Ürün ara'), 'kalem');
+    expect(onChange).toHaveBeenLastCalledWith('kalem');
+    await rerender(<SearchField value="kalem" onChangeText={onChange} accessibilityLabel="Ürün ara" />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Aramayı temizle' }));
+    expect(onChange).toHaveBeenLastCalledWith('');
+  });
+});
+
+describe('IconButton / Pill', () => {
+  it('rozet sayısını gösterir, 99 üstünü kısaltır', async () => {
+    const { rerender } = await render(<IconButton icon="shopping-bag" accessibilityLabel="Sepet" badge={3} />);
+    expect(screen.getByText('3')).toBeTruthy();
+    await rerender(<IconButton icon="shopping-bag" accessibilityLabel="Sepet" badge={150} />);
+    expect(screen.getByText('99+')).toBeTruthy();
+  });
+
+  it('pill etiketini gösterir', async () => {
+    await render(<Pill label="Onaylı" tone="success" icon="check" />);
+    expect(screen.getByText('Onaylı')).toBeTruthy();
   });
 });

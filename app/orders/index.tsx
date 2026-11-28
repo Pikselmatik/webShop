@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { OrderStatusChip } from '@/components/features';
+import { PageHeader } from '@/components/layout';
 import { Banner, Button, EmptyState, Loading, PressableCard, Screen, Text } from '@/components/ui';
 import { useAsync } from '@/hooks/useAsync';
 import { useSession } from '@/hooks/useSession';
@@ -19,16 +20,20 @@ export default function OrdersScreen() {
 
   if (!isSignedIn) {
     return (
-      <EmptyState
-        icon="lock-outline"
-        title="Giriş yapmanız gerekiyor"
-        action={<Button title="Giriş yap" onPress={() => router.push('/auth/login')} />}
-      />
+      <Screen>
+        <PageHeader back title="Siparişlerim" />
+        <EmptyState
+          icon="lock-outline"
+          title="Giriş yapmanız gerekiyor"
+          action={<Button title="Giriş yap" variant="dark" onPress={() => router.push('/auth/login')} />}
+        />
+      </Screen>
     );
   }
 
   return (
-    <Screen edges={[]}>
+    <Screen>
+      <PageHeader back title="Siparişlerim" subtitle={data ? `${data.total} sipariş` : undefined} />
       {error ? <Banner tone="error" message={error.message} /> : null}
       {loading ? <Loading /> : null}
       {data && data.items.length === 0 ? <EmptyState icon="receipt-long" title="Henüz siparişiniz yok" /> : null}
@@ -39,7 +44,7 @@ export default function OrdersScreen() {
             variant="outlined"
             accessibilityRole="link"
             onPress={() => router.push(`/orders/${o.id}`)}
-            className="gap-2 p-4"
+            className="gap-2 p-5"
           >
             <View className="flex-row items-center justify-between">
               <Text variant="title-small">#{o.id.slice(0, 8).toUpperCase()}</Text>
@@ -48,7 +53,7 @@ export default function OrdersScreen() {
             <Text variant="body-small" className="text-on-surface-variant">
               {formatDate(o.created_at)}
             </Text>
-            <Text variant="title-medium" className="text-primary">
+            <Text variant="title-large" className="tracking-tight">
               {formatPrice(Number(o.total), o.currency)}
             </Text>
           </PressableCard>
