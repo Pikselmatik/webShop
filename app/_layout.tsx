@@ -11,7 +11,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { AppShell } from '@/components/layout';
+import { AppShell, sceneStyle } from '@/components/layout';
 import { colors } from '@/constants/theme';
 import { CartProvider } from '@/hooks/useCart';
 import { SessionProvider } from '@/hooks/useSession';
@@ -32,8 +32,7 @@ export default function RootLayout() {
     colors: {
       ...base.colors,
       primary: c.primary,
-      // Geniş ekranda sayfalar AppShell'in beyaz panelinin içinde durur.
-      background: 'transparent',
+      background: c.surface,
       card: c.surface,
       text: c['on-surface'],
       border: c['outline-variant'],
@@ -52,7 +51,7 @@ export default function RootLayout() {
             <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
             <AppShell>
               {/* Başlıklar sayfaların içindeki PageHeader ile çizilir; title web sekme adı içindir. */}
-              <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: 'transparent' } }}>
+              <Stack screenOptions={{ headerShown: false, contentStyle: sceneStyle(c) }}>
                 <Stack.Screen name="(tabs)" />
                 <Stack.Screen name="product/[slug]" options={{ title: 'Ürün' }} />
                 <Stack.Screen name="category/[slug]" options={{ title: 'Kategori' }} />

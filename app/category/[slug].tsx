@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ProductGrid, SectionTitle } from '@/components/features';
 import { PageHeader } from '@/components/layout';
-import { Banner, cn, EmptyState, Loading } from '@/components/ui';
+import { Banner, EmptyState, Loading } from '@/components/ui';
 import { useAsync } from '@/hooks/useAsync';
 import { useIsWide } from '@/hooks/useIsWide';
 import { usePriceAccess } from '@/hooks/usePriceAccess';
@@ -37,7 +37,7 @@ function CategoryProducts({
   const ids = useMemo(() => list.products.map((p) => p.id), [list.products]);
   const { prices } = usePrices(ids);
   return (
-    <SafeAreaView edges={wide ? [] : ['top']} className={cn('flex-1', wide ? 'bg-transparent' : 'bg-surface')}>
+    <SafeAreaView edges={wide ? [] : ['top']} className="flex-1 bg-surface">
       <Stack.Screen options={{ title: name }} />
       <ProductGrid
         products={list.products}

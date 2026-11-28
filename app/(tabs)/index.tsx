@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CategoryChips, HeroBento, ProductGrid, SectionTitle } from '@/components/features';
 import { PageHeader } from '@/components/layout';
-import { Banner, cn, SearchField } from '@/components/ui';
+import { Banner, SearchField } from '@/components/ui';
 import { useAsync } from '@/hooks/useAsync';
 import { useIsWide } from '@/hooks/useIsWide';
 import { usePriceAccess } from '@/hooks/usePriceAccess';
@@ -37,7 +37,7 @@ export default function StoreScreen() {
   const selected = categoryList.find((c) => c.id === categoryId);
 
   return (
-    <SafeAreaView edges={wide ? [] : ['top']} className={cn('flex-1', wide ? 'bg-transparent' : 'bg-surface')}>
+    <SafeAreaView edges={wide ? [] : ['top']} className="flex-1 bg-surface">
       <ProductGrid
         products={list.products}
         prices={prices}
