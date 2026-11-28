@@ -19,7 +19,7 @@ import { listMyCustomers } from '@/services/profile';
 
 export default function CartScreen() {
   const { items, setQuantity, remove, clear } = useCart();
-  const { session, isSignedIn, isApproved, isSalesRep, profileComplete } = useSession();
+  const { session, isSignedIn, isApproved, isAdmin, isSalesRep, profileComplete } = useSession();
   // Satış temsilcisi siparişi atanmış müşterilerinden biri adına verir.
   const myCustomers = useAsync(
     () => (isSalesRep && session ? listMyCustomers(session.user.id) : Promise.resolve([])),
@@ -113,7 +113,9 @@ export default function CartScreen() {
   const summary = (
     <Card variant="filled" className="gap-4 p-6">
       <Text variant="title-large">Sipariş özeti</Text>
-      {isSignedIn && !isApproved ? (
+      {isAdmin ? (
+        <Banner tone="warning" message="Yönetici hesabıyla sipariş verilemez. Siparişler müşteri hesapları veya satış temsilcileri tarafından verilir." />
+      ) : isSignedIn && !isApproved ? (
         <Banner
           tone="warning"
           message="Üyeliğiniz yönetici onayı bekliyor. Onaylandığında sepetinizdeki ürünlerle sipariş verebilirsiniz."

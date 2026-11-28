@@ -110,7 +110,14 @@ set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000003';
 do $$ begin
   if (select count(*) from public.profiles) <> 3 then raise exception 'admin tüm profilleri görmeli'; end if;
   if (select count(*) from public.orders) <> 1 then raise exception 'admin tüm siparişleri görmeli'; end if;
-  update public.orders set status = 'confirmed';
+  begin
+    update public.orders set status = 'confirmed';
+    raise exception 'yönetici sipariş durumunu doğrudan değiştirememeli';
+  exception when insufficient_privilege then null; end;
+  begin
+    perform public.place_order(jsonb_build_array(jsonb_build_object('product_id', (select id from public.products limit 1), 'quantity', 1)));
+    raise exception 'yönetici sipariş verememeli';
+  exception when insufficient_privilege then null; end;
   update public.profiles set plan_tier = 'pro' where id = '00000000-0000-0000-0000-000000000001';
   update public.product_prices set price = price + 1 where product_id = (select id from public.products where sku = 'KRT-001');
   insert into public.categories (slug, name) values ('test', 'Test');
@@ -187,6 +194,70 @@ do $$ begin
     perform public.place_order_for_customer('00000000-0000-0000-0000-000000000006',
       jsonb_build_array(jsonb_build_object('product_id', (select id from public.products limit 1), 'quantity', 1)));
     raise exception 'müşteri başkası adına sipariş verememeli';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+
+-- 5b) Sipariş durumu: temsilci günceller; ilk durumdan sonraki değişiklik yönetici onayı ister
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000004';
+do $$
+declare v_order uuid;
+begin
+  select id into v_order from public.orders where note = 'Saha siparişi';
+  perform public.set_order_status(v_order, 'confirmed');
+  if (select status from public.orders where id = v_order) <> 'confirmed' then raise exception 'temsilci ilk durumu verebilmeli'; end if;
+  begin
+    perform public.set_order_status(v_order, 'shipped');
+    raise exception 'onaysız ikinci değişiklik engellenmeli';
+  exception when insufficient_privilege then null; end;
+  perform public.request_order_status_change(v_order, 'shipped', 'Kargoya teslim edildi');
+  begin
+    perform public.request_order_status_change(v_order, 'delivered', 'İkinci talep');
+    raise exception 'aynı sipariş için ikinci açık talep engellenmeli';
+  exception when invalid_parameter_value then null; end;
+  begin
+    perform public.decide_order_status_request((select id from public.order_status_requests where order_id = v_order), true);
+    raise exception 'temsilci kendi talebini onaylayamamalı';
+  exception when insufficient_privilege then null; end;
+  if (select count(*) from public.order_status_requests) <> 1 then raise exception 'temsilci kendi talebini görmeli'; end if;
+end $$;
+
+-- Müşteri yalnız takip eder
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000005';
+do $$
+declare v_order uuid;
+begin
+  select id into v_order from public.orders where note = 'Saha siparişi';
+  if v_order is null then raise exception 'müşteri siparişini görmeli'; end if;
+  begin
+    perform public.set_order_status(v_order, 'cancelled');
+    raise exception 'müşteri durumu değiştirememeli';
+  exception when insufficient_privilege then null; end;
+  begin
+    perform public.request_order_status_change(v_order, 'cancelled', 'Vazgeçtim');
+    raise exception 'müşteri talep açamamalı';
+  exception when insufficient_privilege then null; end;
+  if exists (select 1 from public.order_status_requests) then raise exception 'müşteri talepleri görmemeli'; end if;
+end $$;
+
+-- Yönetici talebi onaylar; temsilci bir kez değiştirir, sonra yine onay gerekir
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000003';
+select public.decide_order_status_request((select id from public.order_status_requests where state = 'pending'), true);
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000004';
+do $$
+declare v_order uuid;
+begin
+  select id into v_order from public.orders where note = 'Saha siparişi';
+  perform public.set_order_status(v_order, 'shipped');
+  if (select state from public.order_status_requests where order_id = v_order) <> 'used' then raise exception 'onay kullanılmış sayılmalı'; end if;
+  begin
+    perform public.set_order_status(v_order, 'delivered');
+    raise exception 'onay tek seferlik olmalı';
+  exception when insufficient_privilege then null; end;
+  begin
+    perform public.place_order(jsonb_build_array(jsonb_build_object('product_id', (select id from public.products limit 1), 'quantity', 1)));
+    raise exception 'temsilci kendi adına sipariş verememeli';
   exception when insufficient_privilege then null; end;
 end $$;
 reset role;

@@ -1,18 +1,20 @@
 import { useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
-import { OrderStatusChip } from '@/components/features';
+import { OrderStatusChip, OrderStatusManager } from '@/components/features';
 import { PageHeader } from '@/components/layout';
 import { Card, EmptyState, Loading, Screen, Text } from '@/components/ui';
 import { useAsync } from '@/hooks/useAsync';
+import { useSession } from '@/hooks/useSession';
 import { formatDate, formatPrice } from '@/services/format';
 import { getOrder } from '@/services/orders';
 
 export default function OrderDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data: order, loading } = useAsync(() => getOrder(id), [id]);
+  const { isSalesRep } = useSession();
+  const { data: order, loading, reload } = useAsync(() => getOrder(id), [id]);
 
-  if (loading) return <Loading />;
+  if (loading && !order) return <Loading />;
   if (!order) return <EmptyState icon="receipt-long" title="Sipariş bulunamadı" />;
 
   return (
@@ -20,6 +22,7 @@ export default function OrderDetailScreen() {
       <PageHeader back title={`Sipariş #${order.id.slice(0, 8).toUpperCase()}`} subtitle={formatDate(order.created_at)} />
       <View className="max-w-3xl gap-4">
         <OrderStatusChip status={order.status} />
+        {isSalesRep ? <OrderStatusManager orderId={order.id} status={order.status} onChanged={reload} /> : null}
 
         <Card variant="outlined" className="gap-3 p-6">
           {order.items.map((item) => (

@@ -6,7 +6,16 @@ jest.mock('@/services/supabase', () => ({
   supabase: { from: (...a: unknown[]) => mockFrom(...a), rpc: (...a: unknown[]) => mockRpc(...a) },
 }));
 
-import { getOrder, listOrders, placeOrder, updateOrderStatus } from '@/services/orders';
+import {
+  decideStatusRequest,
+  getOrder,
+  listOrders,
+  listStatusRequests,
+  placeOrder,
+  requestStatusChange,
+  setOrderStatus,
+  statusEditMode,
+} from '@/services/orders';
 
 beforeEach(() => {
   mockFrom.mockReset();
@@ -51,10 +60,46 @@ describe('getOrder / updateOrderStatus', () => {
     expect(q.calls[0]).toEqual(['select', ['*, items:order_items(*)']]);
   });
 
-  it('durumu günceller', async () => {
-    const q = createQueryMock({ data: { id: 'o1', status: 'shipped' }, error: null });
+  it('durumu set_order_status ile günceller (doğrudan UPDATE yok)', async () => {
+    mockRpc.mockResolvedValue({ data: null, error: null });
+    await setOrderStatus('o1', 'shipped');
+    expect(mockRpc).toHaveBeenCalledWith('set_order_status', { p_order_id: 'o1', p_status: 'shipped' });
+    expect(mockFrom).not.toHaveBeenCalled();
+  });
+
+  it('onay gerektiren değişiklikte veritabanı hatasını iletir', async () => {
+    mockRpc.mockResolvedValue({ data: null, error: { code: '42501', message: 'Bu değişiklik için yönetici onayı gerekir; önce talep oluşturun' } });
+    await expect(setOrderStatus('o1', 'shipped')).rejects.toThrow('yönetici onayı gerekir');
+  });
+});
+
+describe('durum değişikliği talepleri', () => {
+  it('gerekçesiz talep göndermez', async () => {
+    await expect(requestStatusChange('o1', 'shipped', '  ')).rejects.toThrow('gerekçesini');
+    expect(mockRpc).not.toHaveBeenCalled();
+  });
+
+  it('talep oluşturur ve yönetici karar verir', async () => {
+    mockRpc.mockResolvedValue({ data: 'r1', error: null });
+    await expect(requestStatusChange('o1', 'shipped', ' Yanlış girilmiş ')).resolves.toBe('r1');
+    expect(mockRpc).toHaveBeenCalledWith('request_order_status_change', { p_order_id: 'o1', p_to_status: 'shipped', p_reason: 'Yanlış girilmiş' });
+    await decideStatusRequest('r1', true);
+    expect(mockRpc).toHaveBeenLastCalledWith('decide_order_status_request', { p_request_id: 'r1', p_approve: true });
+  });
+
+  it('talepleri duruma ve siparişe göre listeler', async () => {
+    const q = createQueryMock({ data: [], error: null, count: 0 });
     mockFrom.mockReturnValue(q.builder);
-    await updateOrderStatus('o1', 'shipped');
-    expect(q.calls[0]).toEqual(['update', [{ status: 'shipped' }]]);
+    await listStatusRequests({ state: 'pending', orderId: 'o1' });
+    expect(mockFrom).toHaveBeenCalledWith('order_status_requests');
+    expect(q.calls).toEqual(expect.arrayContaining([['eq', ['state', 'pending']], ['eq', ['order_id', 'o1']], ['range', [0, 19]]]));
+  });
+
+  it('temsilcinin düzenleme modunu belirler', () => {
+    expect(statusEditMode('pending', [])).toBe('free');
+    expect(statusEditMode('delivered', [])).toBe('needs-request');
+    expect(statusEditMode('delivered', [{ state: 'pending' }])).toBe('request-pending');
+    expect(statusEditMode('delivered', [{ state: 'used' }, { state: 'approved' }])).toBe('approved');
+    expect(statusEditMode('delivered', [{ state: 'rejected' }])).toBe('needs-request');
   });
 });
