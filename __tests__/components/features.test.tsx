@@ -7,7 +7,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import type React from 'react';
 
-import { columnsForWidth, PriceTag, priceAccess, ProductCard, ProfileForm, QuantityStepper } from '@/components/features';
+import { columnsForWidth, PriceTag, priceAccess, ProductCard, ProfileForm, PromoTile, QuantityStepper } from '@/components/features';
 
 const product = {
   id: 'p1',
@@ -56,6 +56,41 @@ describe('ProductCard', () => {
     expect(screen.getByText('Kırtasiye')).toBeTruthy();
     await fireEvent.press(screen.getByRole('link', { name: 'Tükenmez Kalem' }));
     expect(router.push).toHaveBeenCalledWith('/product/tukenmez-kalem-krt-001');
+  });
+});
+
+describe('ProductCard hızlı sepete ekleme', () => {
+  it('onaylı müşteriye fiyat ve ekle butonu gösterir', async () => {
+    const onAdd = jest.fn();
+    await render(<ProductCard product={product} access="approved" price={{ price: 49.9, currency: 'TRY' }} onAdd={onAdd} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Tükenmez Kalem sepete ekle' }));
+    expect(onAdd).toHaveBeenCalledTimes(1);
+  });
+
+  it('üye olmayana ve onay bekleyene ekle butonu göstermez', async () => {
+    const { rerender } = await render(<ProductCard product={product} access="anon" onAdd={jest.fn()} />);
+    expect(screen.queryByRole('button', { name: /sepete ekle/ })).toBeNull();
+    expect(screen.getByText('Fiyat için giriş yapın')).toBeTruthy();
+    await rerender(<ProductCard product={product} access="pending" onAdd={jest.fn()} />);
+    expect(screen.queryByRole('button', { name: /sepete ekle/ })).toBeNull();
+    expect(screen.getByText('Onay bekleniyor')).toBeTruthy();
+  });
+
+  it('stokta olmayan ürünü işaretler ve eklemeye izin vermez', async () => {
+    await render(
+      <ProductCard product={{ ...product, stock: 0 }} access="approved" price={{ price: 49.9, currency: 'TRY' }} onAdd={jest.fn()} />,
+    );
+    expect(screen.getByText('Tükendi')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /sepete ekle/ })).toBeNull();
+  });
+});
+
+describe('PromoTile', () => {
+  it('basılınca yönlendirme fonksiyonunu çağırır', async () => {
+    const onPress = jest.fn();
+    await render(<PromoTile tone="promo-mint" title="Kırtasiye" subtitle="Kalemden deftere" onPress={onPress} />);
+    await fireEvent.press(screen.getByRole('link', { name: 'Kırtasiye' }));
+    expect(onPress).toHaveBeenCalled();
   });
 });
 

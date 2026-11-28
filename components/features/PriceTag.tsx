@@ -1,8 +1,8 @@
-import { Link } from 'expo-router';
-import { View } from 'react-native';
+import { router } from 'expo-router';
+import { Pressable, View } from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
-import { Text } from '@/components/ui';
+import { cn, Text } from '@/components/ui';
 import { useColors } from '@/hooks/useColors';
 import { formatPrice } from '@/services/format';
 
@@ -19,29 +19,36 @@ export type PriceTagProps = {
   price?: { price: number; currency: string };
   unit?: string;
   size?: 'small' | 'large';
+  /** Ürün kartları için kısa metinler */
+  compact?: boolean;
 };
 
 /** structure.md: üye olmayanlar fiyatı göremez; yeni üyeler yönetici onayından sonra görür. */
-export function PriceTag({ access, price, unit, size = 'small' }: PriceTagProps) {
+export function PriceTag({ access, price, unit, size = 'small', compact }: PriceTagProps) {
   const c = useColors();
   if (access === 'anon') {
     return (
-      <Link href="/auth/login" accessibilityRole="link" className="min-h-12 justify-center">
-        <View className="flex-row items-center gap-1">
-          <MaterialIcons name="lock-outline" size={16} color={c.primary} />
-          <Text variant="label-medium" className="text-primary">
-            Fiyatı görmek için giriş yapın
-          </Text>
-        </View>
-      </Link>
+      <Pressable
+        accessibilityRole="link"
+        onPress={() => router.push('/auth/login')}
+        className={cn(
+          'min-h-10 flex-row items-center gap-1.5 self-start rounded-full bg-primary-container px-3 active:opacity-85',
+          size === 'large' && 'min-h-12 px-4',
+        )}
+      >
+        <MaterialIcons name="lock-outline" size={16} color={c['on-primary-container']} />
+        <Text variant="label-medium" className="text-on-primary-container">
+          {compact ? 'Fiyat için giriş yapın' : 'Fiyatı görmek için giriş yapın'}
+        </Text>
+      </Pressable>
     );
   }
   if (access === 'pending') {
     return (
-      <View className="min-h-12 flex-row items-center gap-1">
-        <MaterialIcons name="hourglass-empty" size={16} color={c['on-surface-variant']} />
-        <Text variant="label-medium" className="text-on-surface-variant">
-          Fiyatlar üyelik onayından sonra görünür
+      <View className="min-h-10 flex-row items-center gap-1.5 self-start rounded-full bg-promo-butter px-3">
+        <MaterialIcons name="schedule" size={16} color={c['on-promo']} />
+        <Text variant="label-medium" className="text-on-promo">
+          {compact ? 'Onay bekleniyor' : 'Fiyatlar üyelik onayından sonra görünür'}
         </Text>
       </View>
     );
@@ -54,10 +61,10 @@ export function PriceTag({ access, price, unit, size = 'small' }: PriceTagProps)
     );
   }
   return (
-    <Text variant={size === 'large' ? 'headline-small' : 'title-medium'} className="text-primary">
+    <Text variant={size === 'large' ? 'display-small' : 'title-large'} className="tracking-tight">
       {formatPrice(price.price, price.currency)}
       {unit ? (
-        <Text variant="body-small" className="text-on-surface-variant">
+        <Text variant={size === 'large' ? 'body-large' : 'body-small'} className="text-on-surface-variant">
           {' '}
           / {unit}
         </Text>

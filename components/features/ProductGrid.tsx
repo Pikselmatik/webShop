@@ -1,15 +1,18 @@
 import type { ReactElement } from 'react';
-import { FlatList, useWindowDimensions, View } from 'react-native';
+import { FlatList, View } from 'react-native';
 
-import { Button, EmptyState, Loading } from '@/components/ui';
+import { Button, cn, EmptyState, Loading } from '@/components/ui';
+import { useCart } from '@/hooks/useCart';
+import { useAppLayout } from '@/hooks/useIsWide';
 import type { PriceMap, ProductWithCategory } from '@/services/catalog';
 
 import type { PriceAccess } from './PriceTag';
 import { ProductCard } from './ProductCard';
 
+/** İçerik alanının genişliğine (menü hariç) göre sütun sayısı. */
 export function columnsForWidth(width: number): number {
-  if (width >= 1024) return 4;
-  if (width >= 720) return 3;
+  if (width >= 1000) return 4;
+  if (width >= 680) return 3;
   return 2;
 }
 
@@ -24,8 +27,9 @@ export type ProductGridProps = {
 };
 
 export function ProductGrid({ products, prices, access, loading, hasMore, onLoadMore, header }: ProductGridProps) {
-  const { width } = useWindowDimensions();
-  const columns = columnsForWidth(Math.min(width, 1024));
+  const { wide, contentWidth } = useAppLayout();
+  const { add } = useCart();
+  const columns = columnsForWidth(Math.min(contentWidth, 1152));
   return (
     <FlatList
       key={columns}
@@ -33,20 +37,31 @@ export function ProductGrid({ products, prices, access, loading, hasMore, onLoad
       keyExtractor={(p) => p.id}
       numColumns={columns}
       ListHeaderComponent={header}
-      contentContainerClassName="w-full max-w-5xl mx-auto px-4 pb-24 gap-3"
-      columnWrapperClassName="gap-3"
+      contentContainerClassName={cn('mx-auto w-full max-w-6xl pb-24', wide ? 'gap-8 px-8 pt-6' : 'gap-6 px-4 pt-3')}
+      columnWrapperClassName={wide ? 'gap-6' : 'gap-3'}
       renderItem={({ item }) => (
         <View style={{ flex: 1 / columns }}>
-          <ProductCard product={item} access={access} price={prices[item.id]} />
+          <ProductCard
+            product={item}
+            access={access}
+            price={prices[item.id]}
+            onAdd={() =>
+              add({ productId: item.id, slug: item.slug, name: item.name, imageUrl: item.image_url, unit: item.unit }, 1)
+            }
+          />
         </View>
       )}
-      ListEmptyComponent={loading ? undefined : <EmptyState icon="search-off" title="Ürün bulunamadı" />}
+      ListEmptyComponent={
+        loading ? undefined : (
+          <EmptyState icon="search-off" title="Ürün bulunamadı" message="Aramanızı veya seçili kategoriyi değiştirmeyi deneyin." />
+        )
+      }
       ListFooterComponent={
         loading ? (
           <Loading />
         ) : hasMore ? (
           <View className="items-center py-4">
-            <Button title="Daha fazla göster" variant="tonal" onPress={onLoadMore} />
+            <Button title="Daha fazla göster" variant="tonal" icon="expand-more" onPress={onLoadMore} />
           </View>
         ) : undefined
       }
