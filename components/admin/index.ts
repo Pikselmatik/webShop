@@ -6,3 +6,5 @@ export { AdminProducts } from './AdminProducts';
 export { barHeight, RevenueChart, type DailyPoint } from './RevenueChart';
 export { AdminRoles } from './AdminRoles';
 export { StaffForm } from './StaffForm';
+export { ManageScreen } from './ManageScreen';
+export { DataTransfer } from './DataTransfer';

@@ -18,8 +18,8 @@ Bu proje; iOS, Android ve Web platformlarında tek kod tabanıyla çalışan, Ex
 - `app/`: Expo Router dosya tabanlı yönlendirme (hem mobil hem web URL rotaları)
 - `components/ui/`: Material Design 3 standartlarında NativeWind ile stillendirilmiş ortak bileşenler (Button, Card, TextInput, Dialog, FAB vb.)
 - `components/features/`: İş mantığına bağlı özellik bileşenleri (ürün kartı, `HeroBento` tanıtım alanı, `PromoTile` pastel kutular)
-- `components/admin/`: Yönetim paneli sekmeleri (Genel bakış + günlük ciro grafiği, Üyeler, Siparişler, Ürünler, Kategoriler)
-- `components/layout/`: Uygulama çerçevesi: `AppShell` (geniş ekranda gri tuval + beyaz panel), `Sidebar` (sol menü), `PageHeader` (sayfa başlığı + sepet hapı + avatar)
+- `components/admin/`: Yönetim bileşenleri. Müşteriler, Siparişler, Ürünler, Kategoriler sol menüde ayrı sayfalardır (`app/manage/*`, ortak çerçeve `ManageScreen`); `/admin` ("Panel ve personel") yalnız Genel bakış, Personel, Roller ve izinler. Menü öğeleri ve izinleri `components/layout/nav.ts`
+- `components/layout/`: Uygulama çerçevesi: `AppShell` (geniş ekranda gri tuval + beyaz panel), `Sidebar` (sol menü), `PageHeader` (sayfa başlığı + sepet hapı + avatar menüsü `UserMenu`). Geniş ekranda Sepet ve Hesabım sol menüde yoktur (sepet hapı ve avatar menüsü); telefonda alt sekme çubuğundadır. Çıkış yapınca ana sayfaya dönülür (`useSession().signOut`)
 - `hooks/`: Özel React hook'ları, oturum yönetimi, yetki kontrolü ve veri çekme mantığı
 - `services/`: Supabase istemcisi (`supabase.ts`) ve veritabanı sorgu servisleri
 - `supabase/migrations/`: Veritabanı şema değişiklikleri ve RLS (Row Level Security) politikaları
@@ -63,6 +63,8 @@ Görsel dil: sade, ferah, "bento" düzenli modern e-ticaret. Açık gri tuval ü
 - Satış temsilcisi yalnız kendisine atanmış (`profiles.sales_rep_id`) müşterileri görür ve onlar adına `place_order_for_customer` ile sipariş verir; siparişi giren `orders.created_by`'da tutulur. Bekleyen siparişler `/approvals` ("Onayınızda bekleyen siparişler"), menü rozetleri `my_notifications()`. Yeni bir yetki kuralı eklerken `supabase/tests/rls_test.sql`'e test ekle ve migration'ı önce yerel PostgreSQL'de (`supabase/tests/supabase_shim.sql`) çalıştır.
 - Sipariş yalnız müşteri hesabı adına verilir (yönetici ve temsilci kendi adına veremez; temsilci müşterisi adına `place_order_for_customer`).
 - Sipariş durumunu yalnız satış temsilcisi `set_order_status` ile değiştirir; `orders_guard_status` tetikleyicisi doğrudan UPDATE'i (yönetici dahil) engeller. "Onay bekliyor" dışındaki bir durumdan değişiklik için temsilci `request_order_status_change` ile gerekçeli talep açar, yönetici `decide_order_status_request` ile onaylarsa tek bir değişiklik hakkı doğar. Müşteri durumu yalnız takip eder.
+- Excel ile içe / dışa aktarım: avatar menüsü > Excel ile aktarım (`/manage/data`). Ayrıştırma ve yazma `services/dataTransfer.ts` (kütüphaneden bağımsız, test edilir); dosya seçme / indirme yalnız web'de `components/admin/DataTransfer.web.tsx` (`read-excel-file`, `write-excel-file`, sürümleri sabit). Ürün stok koduyla, kategori adresle, müşteri müşteri koduyla eşleşir; Excel ile kayıt silinmez ve müşteri hesabı açılmaz.
+- Kategoriler Yönetim > Kategoriler'den eklenir / düzenlenir / silinir; ürünü olan kategori silinmez.
 - Ürün yönetimi: Yönetim > Ürünler ızgarası ve `app/admin/products/[id].tsx` (`new` = yeni ürün). Veri erişimi `services/adminProducts.ts`; görseller Storage `product-images` alanına yüklenir (okuma herkese açık, yazma yalnız yönetici). Ürün adresi (slug) ad + stok kodundan `slugify` ile üretilir. Ürün silinmez (sipariş geçmişi bağlı); yayından kaldırılır.
 - Popüler kategoriler `popular_categories()` ile gelir (yönetici sabitledikleri önce, sonra satış); satış rakamlarını herkese açık fonksiyonlardan döndürme.
 - Tetikleyici (trigger) fonksiyonlarının API'den çağrılmasını `revoke execute ... from public, anon, authenticated` ile kapat.
