@@ -5,7 +5,13 @@ import { cartSchema, type CartItem } from '@/services/validation';
 
 import { cartCount, cartReducer } from './cartReducer';
 
-const STORAGE_KEY = 'webshop.cart.v1';
+/** Eski sürümde tüm kullanıcılar tek anahtarı paylaşıyordu; okunmaz, silinir. */
+const LEGACY_KEY = 'webshop.cart.v1';
+
+/** Sepet her kullanıcı için ayrı saklanır; giriş yapmamış ziyaretçinin sepeti `guest`. */
+export function cartStorageKey(userId?: string | null): string {
+  return `webshop.cart.v2.${userId ?? 'guest'}`;
+}
 
 type CartContextValue = {
   items: CartItem[];
@@ -18,27 +24,36 @@ type CartContextValue = {
 
 const CartContext = createContext<CartContextValue | null>(null);
 
-export function CartProvider({ children }: { children: ReactNode }) {
+export function CartProvider({ children, userId = null }: { children: ReactNode; userId?: string | null }) {
   const [items, dispatch] = useReducer(cartReducer, []);
-  const hydrated = useRef(false);
+  const key = cartStorageKey(userId);
+  /** Hangi anahtarın sepeti yüklendi; yüklenmeden yazılmaz (başka kullanıcının sepetinin üzerine yazmamak için). */
+  const loadedKey = useRef<string | null>(null);
 
   useEffect(() => {
-    AsyncStorage.getItem(STORAGE_KEY)
+    let cancelled = false;
+    loadedKey.current = null;
+    dispatch({ type: 'hydrate', items: [] });
+    AsyncStorage.removeItem(LEGACY_KEY).catch(() => undefined);
+    AsyncStorage.getItem(key)
       .then((raw) => {
-        if (!raw) return;
+        if (cancelled || !raw) return;
         const parsed = cartSchema.safeParse(JSON.parse(raw));
         if (parsed.success) dispatch({ type: 'hydrate', items: parsed.data });
       })
       .catch(() => undefined)
       .finally(() => {
-        hydrated.current = true;
+        if (!cancelled) loadedKey.current = key;
       });
-  }, []);
+    return () => {
+      cancelled = true;
+    };
+  }, [key]);
 
   useEffect(() => {
-    if (!hydrated.current) return;
-    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(items)).catch(() => undefined);
-  }, [items]);
+    if (loadedKey.current !== key) return;
+    AsyncStorage.setItem(key, JSON.stringify(items)).catch(() => undefined);
+  }, [items, key]);
 
   const value = useMemo<CartContextValue>(
     () => ({
