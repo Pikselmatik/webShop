@@ -2,17 +2,20 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { ProfileForm } from '@/components/features';
+import { ProfileForm, StaffProfileForm } from '@/components/features';
 import { PageHeader, ThemeToggle } from '@/components/layout';
 import { Avatar, Banner, Button, Card, Loading, Pill, Screen, Text } from '@/components/ui';
 import { useSession } from '@/hooks/useSession';
-import { useSubscription } from '@/hooks/useSubscription';
-import { listMyCustomers, updateMyProfile } from '@/services/profile';
+import { roleLabel } from '@/services/admin';
+import { listMyCustomers, updateMyProfile, updateMyStaffProfile } from '@/services/profile';
+import { listRoles } from '@/services/roles';
 import { useAsync } from '@/hooks/useAsync';
 
 export default function AccountScreen() {
   const { session, profile, loading, isAdmin, isSalesRep, isApproved, profileComplete, refreshProfile, signOut } = useSession();
-  const subscription = useSubscription();
+  const roles = useAsync(() => (session ? listRoles() : Promise.resolve([])), [session?.user.id]);
+  const roleNames = Object.fromEntries((roles.data ?? []).map((r) => [r.key, r.name]));
+  const isCustomer = profile?.role === 'customer';
   const [saved, setSaved] = useState(false);
 
   if (loading) return <Loading />;
@@ -54,19 +57,17 @@ export default function AccountScreen() {
           </Text>
         </View>
         <View className="flex-row flex-wrap gap-2">
-          <Pill
-            label={isAdmin ? 'Yönetici' : isSalesRep ? 'Satış temsilcisi' : 'Müşteri'}
-            tone="surface"
-            icon={isAdmin ? 'tune' : isSalesRep ? 'badge' : 'person-outline'}
-          />
-          <Pill
-            label={isAdmin || isSalesRep || isApproved ? 'Onaylı' : profile?.approval_status === 'rejected' ? 'Reddedildi' : 'Onay bekliyor'}
-            tone={isAdmin || isSalesRep || isApproved ? 'success' : profile?.approval_status === 'rejected' ? 'danger' : 'warning'}
-          />
-          <Pill label={`Plan: ${subscription.tier}`} tone="surface" />
+          {profile ? (
+            <Pill
+              label={roleLabel(profile.role, roleNames)}
+              tone="surface"
+              icon={isAdmin ? 'tune' : isSalesRep ? 'badge' : 'person-outline'}
+            />
+          ) : null}
+          {isCustomer && profile?.account_code ? <Pill label={`Müşteri kodu: ${profile.account_code}`} tone="surface" /> : null}
         </View>
       </Card>
-      {profile && !isApproved ? (
+      {profile && isCustomer && !isApproved ? (
         <Banner
           tone={profile.approval_status === 'rejected' ? 'error' : 'warning'}
           className="mb-3"
@@ -84,12 +85,23 @@ export default function AccountScreen() {
         {isSalesRep ? <MyCustomers salesRepId={session.user.id} /> : null}
 
         <Card variant="outlined" className="max-w-3xl gap-4 p-6">
-          <Text variant="title-large">{isSalesRep ? 'İletişim bilgilerim' : 'Müşteri bilgileri'}</Text>
-          {!profileComplete ? (
+          <Text variant="title-large">{isCustomer ? 'Müşteri bilgileri' : 'Bilgilerim'}</Text>
+          {isCustomer && !profileComplete ? (
             <Banner tone="error" message="Sipariş verebilmek için zorunlu alanları doldurun." />
           ) : null}
           {saved ? <Banner tone="success" message="Bilgileriniz kaydedildi." /> : null}
-          {profile ? (
+          {profile && !isCustomer ? (
+            <StaffProfileForm
+              key={profile.updated_at}
+              initial={{ full_name: profile.full_name, phone: profile.phone }}
+              onSubmit={async (values) => {
+                setSaved(false);
+                await updateMyStaffProfile(profile.id, values);
+                await refreshProfile();
+                setSaved(true);
+              }}
+            />
+          ) : profile ? (
             <ProfileForm
               key={profile.updated_at}
               initial={profile}

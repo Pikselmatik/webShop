@@ -17,8 +17,18 @@ export const customerProfileSchema = z.object({
   tax_number: optionalText.refine((v) => v === null || /^[0-9]{10,11}$/.test(v), {
     message: 'Vergi numarası 10 veya 11 haneli olmalıdır',
   }),
-  account_code: optionalText,
+  tax_office: optionalText.refine((v) => v === null || v.length <= 80, { message: 'Vergi dairesi en fazla 80 karakter' }),
 });
+
+/** Personel (müşteri dışı roller): yalnız ad soyad zorunlu, telefon isteğe bağlı. */
+export const staffProfileSchema = z.object({
+  full_name: requiredText('Ad ve soyad').max(120),
+  phone: z
+    .string()
+    .trim()
+    .refine((v) => v === '' || /^\+?[0-9 ()-]{7,20}$/.test(v), 'Geçerli bir telefon numarası girin'),
+});
+export type StaffProfileInput = z.input<typeof staffProfileSchema>;
 
 export type CustomerProfileInput = z.input<typeof customerProfileSchema>;
 export type CustomerProfile = z.output<typeof customerProfileSchema>;

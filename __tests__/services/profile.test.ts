@@ -3,7 +3,7 @@ import { createQueryMock } from '../helpers/supabaseMock';
 const mockFrom = jest.fn();
 jest.mock('@/services/supabase', () => ({ supabase: { from: (...a: unknown[]) => mockFrom(...a) } }));
 
-import { getMyProfile, isApprovedProfile, isProfileComplete, updateMyProfile } from '@/services/profile';
+import { getMyProfile, isApprovedProfile, isProfileComplete, updateMyProfile, updateMyStaffProfile } from '@/services/profile';
 
 beforeEach(() => mockFrom.mockReset());
 
@@ -17,7 +17,7 @@ describe('isProfileComplete', () => {
 });
 
 describe('updateMyProfile', () => {
-  it('yalnız müşteri alanlarını gönderir (rol/plan gönderilmez)', async () => {
+  it('yalnız müşteri alanlarını gönderir (rol / müşteri kodu gönderilmez)', async () => {
     const q = createQueryMock({ data: { id: 'u1' }, error: null });
     mockFrom.mockReturnValue(q.builder);
     await updateMyProfile('u1', {
@@ -26,6 +26,8 @@ describe('updateMyProfile', () => {
       address: 'Kadıköy',
       country: 'Türkiye',
       tax_number: '',
+      tax_office: 'Kadıköy',
+      // @ts-expect-error müşteri kodu formdan gönderilemez
       account_code: 'C-1',
     });
     expect(q.calls[0]).toEqual([
@@ -37,10 +39,23 @@ describe('updateMyProfile', () => {
           address: 'Kadıköy',
           country: 'Türkiye',
           tax_number: null,
-          account_code: 'C-1',
+          tax_office: 'Kadıköy',
         },
       ],
     ]);
+  });
+
+  it('personel: yalnız ad soyad zorunlu, telefon boş olabilir', async () => {
+    const q = createQueryMock({ data: { id: 'u2' }, error: null });
+    mockFrom.mockReturnValue(q.builder);
+    await updateMyStaffProfile('u2', { full_name: ' Temsilci ', phone: '' });
+    expect(q.calls[0]).toEqual(['update', [{ full_name: 'Temsilci', phone: '' }]]);
+    await expect(updateMyStaffProfile('u2', { full_name: '', phone: '' })).rejects.toThrow();
+  });
+
+  it('personelde iletişim bilgisi eksik olsa da profil tamam sayılır', () => {
+    expect(isProfileComplete({ full_name: 'T', phone: '', address: '', country: '', role: 'sales_rep' })).toBe(true);
+    expect(isProfileComplete({ full_name: 'M', phone: '', address: '', country: '', role: 'customer' })).toBe(false);
   });
 
   it('geçersiz girdide istek atmaz', async () => {

@@ -5,6 +5,6 @@ export { OrderStatusManager } from './OrderStatusManager';
 export { PriceTag, priceAccess, type PriceAccess } from './PriceTag';
 export { LOW_STOCK, ProductCard } from './ProductCard';
 export { columnsForWidth, ProductGrid } from './ProductGrid';
-export { ProfileFields, ProfileForm } from './ProfileForm';
+export { ProfileFields, ProfileForm, StaffProfileForm } from './ProfileForm';
 export { PromoTile } from './PromoTile';
 export { QuantityStepper } from './QuantityStepper';

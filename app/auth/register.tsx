@@ -17,7 +17,7 @@ export default function RegisterScreen() {
     address: '',
     country: 'Türkiye',
     tax_number: '',
-    account_code: '',
+    tax_office: '',
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
