@@ -1,16 +1,30 @@
 import '../global.css';
 
+import { PlusJakartaSans_400Regular } from '@expo-google-fonts/plus-jakarta-sans/400Regular';
+import { PlusJakartaSans_500Medium } from '@expo-google-fonts/plus-jakarta-sans/500Medium';
+import { PlusJakartaSans_600SemiBold } from '@expo-google-fonts/plus-jakarta-sans/600SemiBold';
+import { PlusJakartaSans_700Bold } from '@expo-google-fonts/plus-jakarta-sans/700Bold';
+import { PlusJakartaSans_800ExtraBold } from '@expo-google-fonts/plus-jakarta-sans/800ExtraBold';
+import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { AppShell } from '@/components/layout';
 import { colors } from '@/constants/theme';
 import { CartProvider } from '@/hooks/useCart';
 import { SessionProvider } from '@/hooks/useSession';
 
 export default function RootLayout() {
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const [fontsLoaded, fontError] = useFonts({
+    PlusJakartaSans_400Regular,
+    PlusJakartaSans_500Medium,
+    PlusJakartaSans_600SemiBold,
+    PlusJakartaSans_700Bold,
+    PlusJakartaSans_800ExtraBold,
+  });
   const c = colors[scheme];
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
   const navTheme = {
@@ -18,13 +32,17 @@ export default function RootLayout() {
     colors: {
       ...base.colors,
       primary: c.primary,
-      background: c.background,
-      card: c['surface-container'],
+      // Geniş ekranda sayfalar AppShell'in beyaz panelinin içinde durur.
+      background: 'transparent',
+      card: c.surface,
       text: c['on-surface'],
       border: c['outline-variant'],
-      notification: c.error,
+      notification: c.tertiary,
     },
   };
+
+  // Fontlar yüklenene kadar (genelde birkaç yüz ms) boş ekran; hata olursa sistem fontuyla devam edilir.
+  if (!fontsLoaded && !fontError) return null;
 
   return (
     <SafeAreaProvider>
@@ -32,15 +50,18 @@ export default function RootLayout() {
         <CartProvider>
           <ThemeProvider value={navTheme}>
             <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-            <Stack screenOptions={{ headerTintColor: c['on-surface'], headerBackTitle: 'Geri' }}>
-              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-              <Stack.Screen name="product/[slug]" options={{ title: 'Ürün' }} />
-              <Stack.Screen name="category/[slug]" options={{ title: 'Kategori' }} />
-              <Stack.Screen name="auth/login" options={{ title: 'Giriş yap' }} />
-              <Stack.Screen name="auth/register" options={{ title: 'Kayıt ol' }} />
-              <Stack.Screen name="orders/index" options={{ title: 'Siparişlerim' }} />
-              <Stack.Screen name="orders/[id]" options={{ title: 'Sipariş detayı' }} />
-            </Stack>
+            <AppShell>
+              {/* Başlıklar sayfaların içindeki PageHeader ile çizilir; title web sekme adı içindir. */}
+              <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: 'transparent' } }}>
+                <Stack.Screen name="(tabs)" />
+                <Stack.Screen name="product/[slug]" options={{ title: 'Ürün' }} />
+                <Stack.Screen name="category/[slug]" options={{ title: 'Kategori' }} />
+                <Stack.Screen name="auth/login" options={{ title: 'Giriş yap' }} />
+                <Stack.Screen name="auth/register" options={{ title: 'Kayıt ol' }} />
+                <Stack.Screen name="orders/index" options={{ title: 'Siparişlerim' }} />
+                <Stack.Screen name="orders/[id]" options={{ title: 'Sipariş detayı' }} />
+              </Stack>
+            </AppShell>
           </ThemeProvider>
         </CartProvider>
       </SessionProvider>
