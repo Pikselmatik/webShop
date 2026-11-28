@@ -9,30 +9,29 @@ import {
   assignSalesRep,
   listMembers,
   listSalesReps,
-  roleLabels,
+  roleLabel,
   setCustomerApproval,
   setMemberRole,
-  USER_ROLES,
   type ApprovalStatus,
   type UserRole,
 } from '@/services/admin';
 import { formatDate } from '@/services/format';
+import { listRoles, type Role } from '@/services/roles';
+
+import { StaffForm } from './StaffForm';
 import { approvalStatusLabels, type Profile } from '@/services/profile';
 
-const roleTone = { customer: 'neutral', sales_rep: 'primary', admin: 'dark' } as const;
+const roleTone = (key: string) => (key === 'admin' ? 'dark' : key === 'customer' ? 'neutral' : 'primary');
 const statusTone = { pending: 'warning', approved: 'success', rejected: 'danger' } as const;
 
-const roleFilters: { key: UserRole | 'all'; label: string }[] = [
-  { key: 'customer', label: 'Müşteriler' },
-  { key: 'sales_rep', label: 'Satış temsilcileri' },
-  { key: 'admin', label: 'Yöneticiler' },
-  { key: 'all', label: 'Tümü' },
-];
 
 /** Yönetim > Üyeler: rol / onay filtreleri, arama, onay, rol değiştirme ve temsilci atama. */
 export function AdminMembers() {
-  const { profile: me } = useSession();
+  const { profile: me, isAdmin } = useSession();
   const [role, setRole] = useState<UserRole | 'all'>('customer');
+  const [adding, setAdding] = useState(false);
+  const roles = useAsync(listRoles, []);
+  const roleNames = useMemo(() => Object.fromEntries((roles.data ?? []).map((x) => [x.key, x.name])), [roles.data]);
   const [status, setStatus] = useState<ApprovalStatus | undefined>(undefined);
   const [search, setSearch] = useState('');
   const [debounced, setDebounced] = useState('');
@@ -75,7 +74,10 @@ export function AdminMembers() {
   return (
     <View className="gap-4">
       <ChipRow>
-        {roleFilters.map((f) => (
+        {[
+          ...(roles.data ?? []).map((x) => ({ key: x.key, label: x.name })),
+          { key: 'all', label: 'Tümü' },
+        ].map((f) => (
           <Chip
             key={f.key}
             label={f.label}
@@ -87,6 +89,17 @@ export function AdminMembers() {
           />
         ))}
       </ChipRow>
+      {adding ? (
+        <StaffForm
+          roles={(roles.data ?? []).filter((x) => x.key !== 'customer' && (x.key !== 'admin' || isAdmin))}
+          onClose={() => setAdding(false)}
+          onCreated={() => {
+            setAdding(false);
+            members.reload();
+            reps.reload();
+          }}
+        />
+      ) : null}
       <View className="flex-row flex-wrap items-center gap-3">
         <SearchField
           value={search}
@@ -95,6 +108,7 @@ export function AdminMembers() {
           accessibilityLabel="Üye ara"
           className="min-w-64 flex-1"
         />
+        {!adding ? <Button title="Personel ekle" icon="person-add" onPress={() => setAdding(true)} /> : null}
         {role === 'customer' ? (
           <View className="flex-row flex-wrap gap-2">
             <Chip label="Hepsi" selected={!status} onPress={() => setStatus(undefined)} />
@@ -125,6 +139,8 @@ export function AdminMembers() {
             onToggle={() => setExpanded(expanded === u.id ? null : u.id)}
             onApprove={(s) => run(() => setCustomerApproval(u.id, s))}
             onRole={(r) => run(() => setMemberRole(u.id, r))}
+            roles={(roles.data ?? []).filter((x) => x.key !== 'admin' || isAdmin)}
+            roleNames={roleNames}
             onAssign={(repId) => run(() => assignSalesRep(u.id, repId))}
           />
         ))}
@@ -160,11 +176,15 @@ function MemberCard({
   onApprove,
   onRole,
   onAssign,
+  roles,
+  roleNames,
 }: {
   member: Profile;
   isMe: boolean;
   rep?: Profile;
   reps: Profile[];
+  roles: Role[];
+  roleNames: Record<string, string>;
   expanded: boolean;
   onToggle: () => void;
   onApprove: (s: ApprovalStatus) => void;
@@ -189,7 +209,7 @@ function MemberCard({
           </Text>
         </View>
         <View className="flex-row flex-wrap gap-2">
-          <Pill label={roleLabels[u.role]} tone={roleTone[u.role]} />
+          <Pill label={roleLabel(u.role, roleNames)} tone={roleTone(u.role)} />
           {isCustomer ? <Pill label={approvalStatusLabels[u.approval_status]} tone={statusTone[u.approval_status]} /> : null}
           {isCustomer ? (
             <Pill label={rep ? `Temsilci: ${rep.full_name}` : 'Temsilci yok'} tone="neutral" icon="badge" />
@@ -224,7 +244,7 @@ function MemberCard({
               ) : (
                 <View className="flex-row flex-wrap gap-2">
                   <Chip onFilled label="Atanmamış" selected={!u.sales_rep_id} onPress={() => onAssign(null)} />
-                  {reps.map((r) => (
+                  {reps.map((r: Profile) => (
                     <Chip onFilled key={r.id} label={r.full_name || 'İsimsiz'} selected={u.sales_rep_id === r.id} onPress={() => onAssign(r.id)} />
                   ))}
                 </View>
@@ -239,8 +259,8 @@ function MemberCard({
               </Text>
             ) : (
               <View className="flex-row flex-wrap gap-2">
-                {USER_ROLES.map((r) => (
-                  <Chip onFilled key={r} label={roleLabels[r]} selected={u.role === r} onPress={() => u.role !== r && onRole(r)} />
+                {roles.map((x) => (
+                  <Chip onFilled key={x.key} label={x.name} selected={u.role === x.key} onPress={() => u.role !== x.key && onRole(x.key)} />
                 ))}
               </View>
             )}

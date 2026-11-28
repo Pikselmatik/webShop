@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 
 import * as auth from '@/services/auth';
 import { getMyProfile, isApprovedProfile, isProfileComplete, type Profile } from '@/services/profile';
+import { getMyPermissions } from '@/services/roles';
 
 type SessionContextValue = {
   session: Session | null;
@@ -11,8 +12,11 @@ type SessionContextValue = {
   /** Oturum ve (varsa) profil yüklenene kadar true */
   isSignedIn: boolean;
   isAdmin: boolean;
-  /** Sahada müşteri adına sipariş alan satış temsilcisi */
+  /** Sahada müşteri adına sipariş alan satış temsilcisi (müşteri adına sipariş izni) */
   isSalesRep: boolean;
+  /** Oturumdaki kullanıcının izinleri (veritabanında my_permissions) */
+  permissions: string[];
+  can: (permission: string) => boolean;
   /** Yönetici onaylı müşteri (veya yönetici): fiyat görebilir ve sipariş verebilir */
   isApproved: boolean;
   approvalStatus: Profile['approval_status'] | null;
@@ -28,15 +32,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [profileLoading, setProfileLoading] = useState(false);
+  const [permissions, setPermissions] = useState<string[]>([]);
 
   const loadProfile = useCallback(async (s: Session | null) => {
     if (!s) {
       setProfile(null);
+      setPermissions([]);
       return;
     }
     setProfileLoading(true);
     try {
-      const next = await getMyProfile(s.user.id);
+      const [next, perms] = await Promise.all([getMyProfile(s.user.id), getMyPermissions().catch(() => [] as string[])]);
+      setPermissions((prev) => (prev.join() === perms.join() ? prev : perms));
       setProfile((prev) => (prev && next && prev.updated_at === next.updated_at && prev.id === next.id ? prev : next));
     } catch {
       setProfile(null);
@@ -71,6 +78,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     await auth.signOut();
     setSession(null);
     setProfile(null);
+    setPermissions([]);
   }, []);
 
   const value = useMemo<SessionContextValue>(
@@ -80,14 +88,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       loading: loading || profileLoading,
       isSignedIn: session !== null,
       isAdmin: profile?.role === 'admin',
-      isSalesRep: profile?.role === 'sales_rep',
+      isSalesRep: permissions.includes('orders.place_for_customers'),
+      permissions,
+      can: (p: string) => profile?.role === 'admin' || permissions.includes(p),
       isApproved: isApprovedProfile(profile),
       approvalStatus: profile?.approval_status ?? null,
       profileComplete: isProfileComplete(profile),
       refreshProfile,
       signOut,
     }),
-    [session, profile, loading, profileLoading, refreshProfile, signOut],
+    [session, profile, permissions, loading, profileLoading, refreshProfile, signOut],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

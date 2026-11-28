@@ -1,9 +1,10 @@
-import { useLocalSearchParams } from 'expo-router';
-import { View } from 'react-native';
+import { Image } from 'expo-image';
+import { router, useLocalSearchParams } from 'expo-router';
+import { Pressable, View } from 'react-native';
 
 import { OrderStatusChip, OrderStatusManager } from '@/components/features';
 import { PageHeader } from '@/components/layout';
-import { Card, EmptyState, Loading, Screen, Text } from '@/components/ui';
+import { Card, EmptyState, Loading, Pill, Screen, Text } from '@/components/ui';
 import { useAsync } from '@/hooks/useAsync';
 import { useSession } from '@/hooks/useSession';
 import { formatDate, formatPrice } from '@/services/format';
@@ -21,17 +22,37 @@ export default function OrderDetailScreen() {
     <Screen>
       <PageHeader back title={`Sipariş #${order.id.slice(0, 8).toUpperCase()}`} subtitle={formatDate(order.created_at)} />
       <View className="max-w-3xl gap-4">
-        <OrderStatusChip status={order.status} />
+        <View className="flex-row flex-wrap items-center gap-2">
+          <OrderStatusChip status={order.status} />
+          {order.creator?.full_name && order.created_by !== order.user_id ? (
+            <Pill icon="badge" tone="primary" label={`Giren: ${order.creator.full_name}`} />
+          ) : null}
+        </View>
         {isSalesRep ? <OrderStatusManager orderId={order.id} status={order.status} onChanged={reload} /> : null}
 
         <Card variant="outlined" className="gap-3 p-6">
+          <Text variant="title-medium">Ürünler ({order.items.length})</Text>
           {order.items.map((item) => (
-            <View key={item.id} className="flex-row justify-between gap-3">
-              <Text variant="body-medium" className="flex-1">
-                {item.product_name} × {item.quantity}
-              </Text>
-              <Text variant="body-medium">{formatPrice(Number(item.line_total), order.currency)}</Text>
-            </View>
+            <Pressable
+              key={item.id}
+              accessibilityRole="link"
+              disabled={!item.product}
+              onPress={() => item.product && router.push(`/product/${item.product.slug}`)}
+              className="flex-row items-center gap-3 active:opacity-80"
+            >
+              <View className="h-14 w-14 overflow-hidden rounded-2xl bg-surface-container-low">
+                {item.product?.image_url ? (
+                  <Image source={item.product.image_url} contentFit="cover" style={{ width: '100%', height: '100%' }} />
+                ) : null}
+              </View>
+              <View className="flex-1">
+                <Text variant="title-small">{item.product_name}</Text>
+                <Text variant="body-small" className="text-on-surface-variant">
+                  {item.quantity} × {formatPrice(Number(item.unit_price), order.currency)}
+                </Text>
+              </View>
+              <Text variant="title-small">{formatPrice(Number(item.line_total), order.currency)}</Text>
+            </Pressable>
           ))}
           <View className="mt-2 flex-row items-center justify-between border-t border-outline-variant pt-4">
             <Text variant="title-medium">Toplam</Text>

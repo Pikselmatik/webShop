@@ -298,5 +298,85 @@ do $$ declare v jsonb; begin
 end $$;
 reset role;
 
+-- 8) Rol ve izinler: yönetici rol / izin oluşturur, izinler veritabanında uygulanır
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-000000000007', 'depo@example.com', '{"full_name":"Depo Sorumlusu","phone":"7","address":"d","country":"TR"}'),
+  ('00000000-0000-0000-0000-000000000008', 'ik@example.com', '{"full_name":"Üye Yöneticisi","phone":"8","address":"i","country":"TR"}'),
+  ('00000000-0000-0000-0000-000000000009', 'yeni@example.com', '{"full_name":"Yeni Müşteri","phone":"9","address":"y","country":"TR"}'),
+  ('00000000-0000-0000-0000-000000000010', 'saha2@example.com', '{"full_name":"Saha 2","phone":"10","address":"s","country":"TR"}');
+do $$ begin
+  if (select role from public.profiles where id = '00000000-0000-0000-0000-000000000009') <> 'customer' then
+    raise exception 'kayıt olan herkes müşteri olmalı';
+  end if;
+end $$;
+
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000003';
+do $$ begin
+  insert into public.roles (key, name) values ('depo', 'Depo sorumlusu'), ('uye-yon', 'Üye yöneticisi');
+  insert into public.permissions (key, name) values ('stock.count', 'Stok sayımı');
+  insert into public.role_permissions values ('depo', 'catalog.manage'), ('depo', 'stock.count'), ('uye-yon', 'members.manage'), ('uye-yon', 'members.view');
+  begin
+    insert into public.role_permissions values ('admin', 'stock.count');
+    raise exception 'yönetici rolünün izinleri değiştirilmemeli';
+  exception when insufficient_privilege then null; end;
+  delete from public.roles where key = 'customer';
+  if not exists (select 1 from public.roles where key = 'customer') then raise exception 'sistem rolü silinmemeli'; end if;
+  delete from public.permissions where key = 'prices.view';
+  if not exists (select 1 from public.permissions where key = 'prices.view') then raise exception 'sistem izni silinmemeli'; end if;
+  begin
+    update public.roles set key = 'musteri' where key = 'customer';
+    raise exception 'sistem rolünün anahtarı değişmemeli';
+  exception when insufficient_privilege then null; end;
+  update public.profiles set role = 'depo', approval_status = 'approved' where id = '00000000-0000-0000-0000-000000000007';
+  update public.profiles set role = 'uye-yon', approval_status = 'approved' where id = '00000000-0000-0000-0000-000000000008';
+  update public.profiles set role = 'sales_rep', approval_status = 'approved' where id = '00000000-0000-0000-0000-000000000010';
+  update public.profiles set sales_rep_id = '00000000-0000-0000-0000-000000000010' where id = '00000000-0000-0000-0000-000000000006';
+end $$;
+
+-- Özel rol: katalog izniyle fiyat değiştirir, üyeleri göremez, rol oluşturamaz
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000007';
+do $$ begin
+  update public.product_prices set price = 123.45 where product_id = (select id from public.products where sku = 'KRT-001');
+  if (select price from public.product_prices where product_id = (select id from public.products where sku = 'KRT-001')) <> 123.45 then
+    raise exception 'katalog izni fiyat değiştirebilmeli';
+  end if;
+  if (select count(*) from public.profiles) <> 1 then raise exception 'üye görme izni olmadan yalnız kendini görmeli'; end if;
+  if not (public.my_permissions() @> array['catalog.manage', 'stock.count']) then raise exception 'özel rolün izinleri dönmeli'; end if;
+  if public.has_permission('orders.view_all') then raise exception 'verilmeyen izin olmamalı'; end if;
+  begin
+    insert into public.roles (key, name) values ('hack', 'Hack');
+    raise exception 'yönetici olmayan rol oluşturamamalı';
+  exception when insufficient_privilege then null; end;
+end $$;
+
+-- Üye yönetimi izni yönetici rolü atayamaz
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000008';
+do $$ begin
+  if (select count(*) from public.profiles) < 9 then raise exception 'üye görme izni tüm üyeleri göstermeli'; end if;
+  begin
+    update public.profiles set role = 'admin' where id = '00000000-0000-0000-0000-000000000008';
+    raise exception 'üye yöneticisi kendini yönetici yapamamalı';
+  exception when insufficient_privilege then null; end;
+  update public.profiles set role = 'sales_rep', approval_status = 'approved' where id = '00000000-0000-0000-0000-000000000009';
+  begin
+    perform public.set_customer_approval('00000000-0000-0000-0000-000000000009', 'approved');
+    raise exception 'onay izni olmadan üyelik onaylanmamalı';
+  exception when insufficient_privilege then null; end;
+end $$;
+
+-- Onaysız kullanıcının izni yok; izin kaldırılınca temsilcinin müşterileri boşa düşer
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000003';
+do $$ begin
+  update public.profiles set role = 'customer', approval_status = 'pending' where id = '00000000-0000-0000-0000-000000000009';
+  if public.user_has_permission('00000000-0000-0000-0000-000000000009', 'prices.view') then raise exception 'onaysız kullanıcı fiyat görmemeli'; end if;
+  if (public.my_notifications() ->> 'pending_members')::int < 1 then raise exception 'bekleyen üye bildirimi sayılmalı'; end if;
+  delete from public.role_permissions where role_key = 'sales_rep' and permission_key = 'orders.place_for_customers';
+  if (select sales_rep_id from public.profiles where id = '00000000-0000-0000-0000-000000000006') is not null then
+    raise exception 'izin kaldırılınca temsilci ataması kalkmalı';
+  end if;
+end $$;
+reset role;
+
 select 'RLS testleri geçti' as sonuc;
 rollback;

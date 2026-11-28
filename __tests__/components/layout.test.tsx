@@ -1,4 +1,4 @@
-import { activeNavKey, visibleNavItems } from '@/components/layout/nav';
+import { activeNavKey, canSeeAdminArea, visibleNavItems } from '@/components/layout/nav';
 import { sceneStyle } from '@/components/layout/sceneStyle';
 import { colors } from '@/constants/theme';
 import { layoutForWidth, RAIL_WIDTH, SIDEBAR_WIDTH } from '@/hooks/useIsWide';
@@ -30,14 +30,25 @@ describe('menü', () => {
     expect(activeNavKey('/orders/abc')).toBe('orders');
     expect(activeNavKey('/auth/login')).toBe('account');
     expect(activeNavKey('/admin')).toBe('admin');
+    expect(activeNavKey('/admin/products/new')).toBe('admin');
+    expect(activeNavKey('/approvals')).toBe('approvals');
   });
 
-  it('siparişleri yalnız üyeye, yönetimi yalnız yöneticiye gösterir', () => {
-    const keys = (o: { isSignedIn: boolean; isAdmin: boolean }) => visibleNavItems(o).map((i) => i.key);
-    expect(keys({ isSignedIn: false, isAdmin: false })).toEqual(['home', 'categories', 'cart', 'account']);
-    expect(keys({ isSignedIn: true, isAdmin: false })).toContain('orders');
-    expect(keys({ isSignedIn: true, isAdmin: false })).not.toContain('admin');
-    expect(keys({ isSignedIn: true, isAdmin: true })).toContain('admin');
+  it('menü öğelerini izinlere göre gösterir', () => {
+    const keys = (isSignedIn: boolean, perms: string[]) =>
+      visibleNavItems({ isSignedIn, can: (p) => perms.includes(p) }).map((i) => i.key);
+    expect(keys(false, [])).toEqual(['home', 'categories', 'cart', 'account']);
+    expect(keys(true, ['prices.view', 'orders.place_own'])).toEqual(['home', 'categories', 'cart', 'orders', 'account']);
+    expect(keys(true, ['orders.update_status'])).toContain('approvals');
+    expect(keys(true, ['orders.update_status'])).not.toContain('admin');
+    expect(keys(true, ['catalog.manage'])).toContain('admin');
+    expect(keys(true, ['catalog.manage'])).not.toContain('approvals');
+    expect(visibleNavItems({ isSignedIn: true, can: () => true, isAdmin: true }).map((i) => i.key)).not.toContain('approvals');
+  });
+
+  it('yönetim alanına herhangi bir yönetim izniyle girilir', () => {
+    expect(canSeeAdminArea((p) => p === 'members.approve')).toBe(true);
+    expect(canSeeAdminArea((p) => p === 'prices.view')).toBe(false);
   });
 });
 

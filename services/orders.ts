@@ -7,7 +7,10 @@ import { supabase } from './supabase';
 export type Order = Tables<'orders'>;
 export type OrderItem = Tables<'order_items'>;
 export type OrderStatus = Enums<'order_status'>;
-export type OrderWithItems = Order & { items: OrderItem[] };
+export type OrderWithItems = Order & {
+  items: (OrderItem & { product: { slug: string; image_url: string | null } | null })[];
+  creator?: { full_name: string } | null;
+};
 
 export const ORDER_STATUSES: OrderStatus[] = ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled'];
 
@@ -47,7 +50,7 @@ export async function placeOrderForCustomer(customerId: string, items: PlaceOrde
   return data;
 }
 
-export type OrderWithCreator = Order & { creator: { full_name: string; role: Enums<'user_role'> } | null };
+export type OrderWithCreator = Order & { creator: { full_name: string; role: string } | null };
 
 export async function listOrders({
   page = 0,
@@ -72,7 +75,7 @@ export async function listOrders({
 export async function getOrder(id: string): Promise<OrderWithItems | null> {
   const { data, error } = await supabase
     .from('orders')
-    .select('*, items:order_items(*)')
+    .select('*, items:order_items(*, product:products(slug, image_url)), creator:profiles!orders_created_by_fkey(full_name)')
     .eq('id', id)
     .maybeSingle();
   if (error) throw toServiceError(error);

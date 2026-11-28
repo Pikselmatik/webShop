@@ -57,7 +57,7 @@ describe('getOrder / updateOrderStatus', () => {
     const q = createQueryMock({ data: { id: 'o1', items: [] }, error: null });
     mockFrom.mockReturnValue(q.builder);
     await expect(getOrder('o1')).resolves.toEqual({ id: 'o1', items: [] });
-    expect(q.calls[0]).toEqual(['select', ['*, items:order_items(*)']]);
+    expect(String(q.calls[0]?.[1][0])).toContain('items:order_items(*, product:products(slug, image_url))');
   });
 
   it('durumu set_order_status ile günceller (doğrudan UPDATE yok)', async () => {

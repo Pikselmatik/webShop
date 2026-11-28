@@ -7,6 +7,8 @@ import { Avatar, Button, cn, IconButton, Text } from '@/components/ui';
 import { promoTones } from '@/constants/theme';
 import { FEATURES } from '@/constants/features';
 import { useAsync } from '@/hooks/useAsync';
+import { useNotifications } from '@/hooks/useNotifications';
+import { listRoles } from '@/services/roles';
 import { useCatalogVersion } from '@/hooks/useDataVersion';
 import { useCart } from '@/hooks/useCart';
 import { useColors } from '@/hooks/useColors';
@@ -103,7 +105,10 @@ export function Sidebar({ compact, width }: { compact: boolean; width: number })
   const pathname = usePathname();
   const active = activeNavKey(pathname);
   const { count } = useCart();
-  const { isSignedIn, isAdmin, isSalesRep, profile, isApproved, signOut } = useSession();
+  const { isSignedIn, isAdmin, isSalesRep, profile, isApproved, signOut, can } = useSession();
+  const notes = useNotifications();
+  const roles = useAsync(() => (isSignedIn ? listRoles() : Promise.resolve([])), [isSignedIn]);
+  const roleName = roles.data?.find((r) => r.key === profile?.role)?.name;
   // Yöneticinin sabitledikleri önce, kalanı satışa göre (veritabanında popular_categories).
   // Özellik şimdilik pasif (constants/features.ts); açıkken yönetimdeki değişiklikte yenilenir.
   const catalogVersion = useCatalogVersion();
@@ -111,7 +116,18 @@ export function Sidebar({ compact, width }: { compact: boolean; width: number })
     () => (FEATURES.popularCategories ? listPopularCategories(5) : Promise.resolve([])),
     [catalogVersion],
   );
-  const items = visibleNavItems({ isSignedIn, isAdmin });
+  const items = visibleNavItems({ isSignedIn, can, isAdmin });
+  const badgeFor = (key: NavItem['key']) => {
+    const n =
+      key === 'cart'
+        ? count
+        : key === 'approvals'
+          ? notes.pending_orders
+          : key === 'admin'
+            ? notes.pending_members + notes.pending_status_requests
+            : 0;
+    return n > 0 ? n : undefined;
+  };
 
   return (
     <View style={{ width }} className="border-r border-outline-variant">
@@ -127,7 +143,7 @@ export function Sidebar({ compact, width }: { compact: boolean; width: number })
               item={item}
               compact={compact}
               active={active === item.key}
-              badge={item.key === 'cart' && count > 0 ? count : undefined}
+              badge={badgeFor(item.key)}
             />
           ))}
         </View>
@@ -190,7 +206,7 @@ export function Sidebar({ compact, width }: { compact: boolean; width: number })
                     {profile?.full_name || 'Üye'}
                   </Text>
                   <Text variant="body-small" className="text-on-surface-variant">
-                    {isAdmin ? 'Yönetici' : isSalesRep ? 'Satış temsilcisi' : isApproved ? 'Onaylı müşteri' : 'Onay bekliyor'}
+                    {!isApproved && !isAdmin ? 'Onay bekliyor' : (roleName ?? (isAdmin ? 'Yönetici' : isSalesRep ? 'Satış temsilcisi' : 'Müşteri'))}
                   </Text>
                 </View>
               </View>
