@@ -1,0 +1,76 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Material Design 3 renk token'ları. Kaynak: constants/theme.ts (test ile eşlenir). */
+@layer base {
+  :root {
+    --color-primary: 59 91 169;
+    --color-on-primary: 255 255 255;
+    --color-primary-container: 218 226 255;
+    --color-on-primary-container: 0 26 67;
+    --color-secondary: 87 94 113;
+    --color-on-secondary: 255 255 255;
+    --color-secondary-container: 219 226 249;
+    --color-on-secondary-container: 20 27 44;
+    --color-tertiary: 0 106 96;
+    --color-on-tertiary: 255 255 255;
+    --color-tertiary-container: 158 242 228;
+    --color-on-tertiary-container: 0 32 28;
+    --color-error: 186 26 26;
+    --color-on-error: 255 255 255;
+    --color-error-container: 255 218 214;
+    --color-on-error-container: 65 0 2;
+    --color-background: 250 249 255;
+    --color-on-background: 26 27 33;
+    --color-surface: 250 249 255;
+    --color-on-surface: 26 27 33;
+    --color-surface-variant: 225 226 236;
+    --color-on-surface-variant: 68 70 79;
+    --color-surface-container-lowest: 255 255 255;
+    --color-surface-container-low: 244 243 250;
+    --color-surface-container: 238 237 244;
+    --color-surface-container-high: 232 231 239;
+    --color-surface-container-highest: 226 226 233;
+    --color-outline: 117 119 128;
+    --color-outline-variant: 197 198 208;
+    --color-inverse-surface: 47 48 54;
+    --color-inverse-on-surface: 241 240 247;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-primary: 177 197 255;
+      --color-on-primary: 0 44 110;
+      --color-primary-container: 31 66 143;
+      --color-on-primary-container: 218 226 255;
+      --color-secondary: 191 198 220;
+      --color-on-secondary: 41 48 65;
+      --color-secondary-container: 63 71 89;
+      --color-on-secondary-container: 219 226 249;
+      --color-tertiary: 130 213 200;
+      --color-on-tertiary: 0 55 49;
+      --color-tertiary-container: 0 80 72;
+      --color-on-tertiary-container: 158 242 228;
+      --color-error: 255 180 171;
+      --color-on-error: 105 0 5;
+      --color-error-container: 147 0 10;
+      --color-on-error-container: 255 218 214;
+      --color-background: 18 19 24;
+      --color-on-background: 226 226 233;
+      --color-surface: 18 19 24;
+      --color-on-surface: 226 226 233;
+      --color-surface-variant: 68 70 79;
+      --color-on-surface-variant: 197 198 208;
+      --color-surface-container-lowest: 12 14 19;
+      --color-surface-container-low: 26 27 33;
+      --color-surface-container: 30 31 37;
+      --color-surface-container-high: 40 42 47;
+      --color-surface-container-highest: 51 53 58;
+      --color-outline: 143 144 153;
+      --color-outline-variant: 68 70 79;
+      --color-inverse-surface: 226 226 233;
+      --color-inverse-on-surface: 47 48 54;
+    }
+  }
+}
