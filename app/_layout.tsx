@@ -69,6 +69,7 @@ function RootNavigation() {
                 <Stack.Screen name="orders/index" options={{ title: 'Siparişlerim' }} />
                 <Stack.Screen name="orders/[id]" options={{ title: 'Sipariş detayı' }} />
                 <Stack.Screen name="admin/products/[id]" options={{ title: 'Ürün' }} />
+                <Stack.Screen name="admin/members/[id]" options={{ title: 'Kullanıcı' }} />
               </Stack>
             </AppShell>
           </ThemeProvider>
