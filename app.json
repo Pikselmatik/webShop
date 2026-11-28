@@ -31,7 +31,14 @@
       "expo-secure-store",
       "expo-image",
       "expo-font",
-      "expo-asset"
+      "expo-asset",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Ürün fotoğrafı seçmek için galerinize erişim gerekiyor.",
+          "cameraPermission": "Ürün fotoğrafı çekmek için kameranıza erişim gerekiyor."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": false

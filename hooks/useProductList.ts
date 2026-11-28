@@ -3,7 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { DEFAULT_PAGE_SIZE, listProducts, type ProductWithCategory } from '@/services/catalog';
 
 /** Sayfalı ürün listesi: filtre değişince baştan yükler, loadMore ile sonraki sayfayı ekler. */
-export function useProductList({ categoryId, search }: { categoryId?: string; search?: string }) {
+/** `version` değişince (ör. yönetimde ürün kaydedilince) liste baştan yüklenir. */
+export function useProductList({ categoryId, search, version = 0 }: { categoryId?: string; search?: string; version?: number }) {
   const [products, setProducts] = useState<ProductWithCategory[]>([]);
   const [page, setPage] = useState(0);
   const [total, setTotal] = useState(0);
@@ -30,7 +31,8 @@ export function useProductList({ categoryId, search }: { categoryId?: string; se
         if (id === reqId.current) setLoading(false);
       }
     },
-    [categoryId, search],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- version yalnız yeniden yükleme tetikler
+    [categoryId, search, version],
   );
 
   useEffect(() => {
