@@ -25,7 +25,10 @@ const fontSize = Object.fromEntries(
 module.exports = {
   content: ['./app/**/*.{ts,tsx}', './components/**/*.{ts,tsx}'],
   presets: [require('nativewind/preset')],
-  darkMode: 'media',
+  // 'media' web'de NativeWind'in kendi colorScheme.set çağrısını hataya düşürüyor
+  // ("Cannot manually set color scheme..."). Koyu tema yine sistem ayarını izler:
+  // renkler global.css'teki @media (prefers-color-scheme: dark) değişkenlerinden gelir.
+  darkMode: 'class',
   theme: {
     extend: {
       colors,

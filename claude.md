@@ -58,6 +58,7 @@ Bu proje; iOS, Android ve Web platformlarında tek kod tabanıyla çalışan, Ex
 - Doğrudan `main` dalına (branch) commit atma; `feat/kisa-aciklama` veya `fix/kisa-aciklama` formatında yeni dal aç.
 - Commit mesajlarında Conventional Commits standardını kullan (örn. `feat: material 3 kart bileşeni eklendi`, `fix: web yan menü taşması çözüldü`).
 - Değişiklikleri tek devasa commit yerine küçük, anlamlı parçalara bölerek commit'le.
+- Her değişiklik için `main` dalına bir Pull Request aç ve testler geçtikten sonra PR'ı `main`'e merge et (proje sahibinin kalıcı talimatı; ayrıca onay isteme).
 
 # Güvenlik Kuralları
 - Tüm veritabanı tablolarında **Row Level Security (RLS)** politikalarını aktif et; kullanıcıların kendi `plan_tier` alanlarını istemciden doğrudan değiştirmesini RLS ile engelle.
@@ -67,4 +68,5 @@ Bu proje; iOS, Android ve Web platformlarında tek kod tabanıyla çalışan, Ex
 # Dikkat Edilecekler (Gotchas)
 - Web'de çalışan bazı kütüphaneler (doğrudan `window` veya `document` erişimi olanlar) iOS/Android derlemesini kırar; paket eklerken Expo ve React Native Web uyumluluğunu kontrol et.
 - NativeWind v4+ kullanırken `global.css` ve `metro.config.js` yapılandırmalarının bozulmamasına dikkat et; web ve mobil stil derlemelerini her büyük UI değişikliğinde test et.
+- `tailwind.config.js` içinde `darkMode: 'class'` kalmalı. `'media'` yapılırsa web geliştirme sunucusunda "Cannot manually set color scheme, as dark mode is type 'media'" hatası çıkar. Koyu tema yine sistem ayarını izler, çünkü renkler `global.css`'teki `@media (prefers-color-scheme: dark)` değişkenlerinden gelir.
 - Yeni bir native modül eklendiğinde Expo Go yerine Development Build (`npx expo prebuild`) gerekeceğini unutma.
