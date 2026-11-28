@@ -118,12 +118,16 @@ const EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', '
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 /** Yönetici: seçilen görseli Storage'a yükler ve herkese açık adresini döndürür. */
-export async function uploadProductImage(uri: string, mimeType: string | null | undefined): Promise<string> {
+export async function uploadProductImage(
+  uri: string,
+  mimeType: string | null | undefined,
+  folder: 'products' | 'categories' = 'products',
+): Promise<string> {
   const type = mimeType && EXT[mimeType] ? mimeType : 'image/jpeg';
   const res = await fetch(uri);
   const body = await res.arrayBuffer();
   if (body.byteLength > MAX_IMAGE_BYTES) throw toServiceError({ message: 'Görsel en fazla 5 MB olabilir' });
-  const path = `products/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${EXT[type]}`;
+  const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${EXT[type]}`;
   const { error } = await supabase.storage.from(PRODUCT_IMAGE_BUCKET).upload(path, body, { contentType: type, upsert: false });
   if (error) throw toServiceError({ message: error.message || 'Görsel yüklenemedi' });
   return supabase.storage.from(PRODUCT_IMAGE_BUCKET).getPublicUrl(path).data.publicUrl;
@@ -136,6 +140,13 @@ export async function uploadProductImage(uri: string, mimeType: string | null | 
 export const categoryFormSchema = z.object({
   name: z.string().trim().min(2, 'Kategori adı en az 2 karakter').max(80, 'Kategori adı en fazla 80 karakter'),
   description: z.string().trim().max(500, 'Açıklama en fazla 500 karakter').default(''),
+  image_url: z
+    .string()
+    .trim()
+    .url('Geçerli bir görsel adresi girin')
+    .nullish()
+    .or(z.literal(''))
+    .transform((v) => v || null),
 });
 export type CategoryFormInput = z.input<typeof categoryFormSchema>;
 

@@ -92,67 +92,6 @@ export type Database = {
           },
         ]
       }
-      order_status_requests: {
-        Row: {
-          created_at: string
-          decided_at: string | null
-          decided_by: string | null
-          from_status: Database["public"]["Enums"]["order_status"]
-          id: string
-          order_id: string
-          reason: string
-          requested_by: string
-          state: Database["public"]["Enums"]["status_request_state"]
-          to_status: Database["public"]["Enums"]["order_status"]
-        }
-        Insert: {
-          created_at?: string
-          decided_at?: string | null
-          decided_by?: string | null
-          from_status: Database["public"]["Enums"]["order_status"]
-          id?: string
-          order_id: string
-          reason: string
-          requested_by: string
-          state?: Database["public"]["Enums"]["status_request_state"]
-          to_status: Database["public"]["Enums"]["order_status"]
-        }
-        Update: {
-          created_at?: string
-          decided_at?: string | null
-          decided_by?: string | null
-          from_status?: Database["public"]["Enums"]["order_status"]
-          id?: string
-          order_id?: string
-          reason?: string
-          requested_by?: string
-          state?: Database["public"]["Enums"]["status_request_state"]
-          to_status?: Database["public"]["Enums"]["order_status"]
-        }
-        Relationships: [
-          {
-            foreignKeyName: "order_status_requests_decided_by_fkey"
-            columns: ["decided_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "order_status_requests_order_id_fkey"
-            columns: ["order_id"]
-            isOneToOne: false
-            referencedRelation: "orders"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "order_status_requests_requested_by_fkey"
-            columns: ["requested_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       orders: {
         Row: {
           account_code: string | null
@@ -486,10 +425,6 @@ export type Database = {
         Returns: string
       }
       can_manage_order: { Args: { p_order_id: string }; Returns: boolean }
-      decide_order_status_request: {
-        Args: { p_approve: boolean; p_request_id: string }
-        Returns: undefined
-      }
       has_permission: { Args: { p_permission: string }; Returns: boolean }
       is_admin: { Args: never; Returns: boolean }
       member_email: { Args: { p_user_id: string }; Returns: string }
@@ -522,14 +457,6 @@ export type Database = {
           isSetofReturn: true
         }
       }
-      request_order_status_change: {
-        Args: {
-          p_order_id: string
-          p_reason: string
-          p_to_status: Database["public"]["Enums"]["order_status"]
-        }
-        Returns: string
-      }
       role_has_permission: { Args: { p_permission: string; p_role: string }; Returns: boolean }
       set_customer_approval: {
         Args: {
@@ -555,7 +482,6 @@ export type Database = {
         | "shipped"
         | "delivered"
         | "cancelled"
-      status_request_state: "pending" | "approved" | "rejected" | "used"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -691,7 +617,6 @@ export const Constants = {
         "delivered",
         "cancelled",
       ],
-      status_request_state: ["pending", "approved", "rejected", "used"],
     },
   },
 } as const

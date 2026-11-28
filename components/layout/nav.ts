@@ -45,7 +45,7 @@ export type NavItem = {
 
 /** Yönetim sayfalarının izinleri (sayfanın kendisi ve veritabanı da kontrol eder). */
 export const canManageCustomers = (can: Can) => can('members.view') || can('members.approve') || can('members.manage');
-export const canManageOrders = (can: Can) => can('orders.view_all') || can('orders.approve_status_changes');
+export const canManageOrders = (can: Can) => can('orders.view_all');
 export const canManageCatalog = (can: Can) => can('catalog.manage');
 /** Yönetim paneli: genel bakış, personel, roller ve izinler. */
 export const canSeeAdminPanel = (can: Can, isAdmin?: boolean) =>

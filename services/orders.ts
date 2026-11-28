@@ -84,77 +84,16 @@ export async function getOrder(id: string): Promise<OrderWithItems | null> {
   return data;
 }
 
-export type StatusRequestState = Enums<'status_request_state'>;
-export type StatusRequest = Tables<'order_status_requests'> & {
-  requester?: { full_name: string } | null;
-  order?: { id: string; shipping_full_name: string; total: number; currency: string; status: OrderStatus } | null;
-};
-
-export const statusRequestLabels: Record<StatusRequestState, string> = {
-  pending: 'Yönetici onayı bekliyor',
-  approved: 'Onaylandı: değişiklik yapılabilir',
-  rejected: 'Reddedildi',
-  used: 'Kullanıldı',
-};
-
 /**
- * Satış temsilcisi: sipariş durumunu günceller. "Onay bekliyor" dışındaki bir durumdan değişiklik için
- * önce yöneticinin onayladığı bir talep gerekir (veritabanında set_order_status).
+ * Satış temsilcisi: müşterisinin bekleyen siparişini onaylar ("confirmed") veya iptal eder ("cancelled").
+ * Karar kesindir; iptalde ürünler stoğa döner. Temsilcinin aldığı sipariş zaten onaylı başlar.
  */
-export async function setOrderStatus(orderId: string, status: OrderStatus): Promise<void> {
+export async function setOrderStatus(orderId: string, status: 'confirmed' | 'cancelled'): Promise<void> {
   const { error } = await supabase.rpc('set_order_status', { p_order_id: orderId, p_status: status });
   if (error) throw toServiceError(error);
 }
 
-/** Satış temsilcisi: durum değişikliği için gerekçeli yönetici onayı talebi. */
-export async function requestStatusChange(orderId: string, toStatus: OrderStatus, reason: string): Promise<string> {
-  const trimmed = reason.trim();
-  if (trimmed.length < 3) throw toServiceError({ message: 'Lütfen değişiklik gerekçesini yazın' });
-  const { data, error } = await supabase.rpc('request_order_status_change', {
-    p_order_id: orderId,
-    p_to_status: toStatus,
-    p_reason: trimmed,
-  });
-  if (error) throw toServiceError(error);
-  return data;
-}
-
-/** Talepler: yönetici tümünü, temsilci kendi açtıklarını görür (RLS). En yeni önce. */
-export async function listStatusRequests({
-  state,
-  orderId,
-  page = 0,
-  pageSize = 20,
-}: { state?: StatusRequestState; orderId?: string; page?: number; pageSize?: number } = {}): Promise<Page<StatusRequest>> {
-  const [from, to] = pageRange(page, pageSize);
-  let query = supabase
-    .from('order_status_requests')
-    .select(
-      '*, requester:profiles!order_status_requests_requested_by_fkey(full_name), order:orders(id, shipping_full_name, total, currency, status)',
-      { count: 'exact' },
-    )
-    .order('created_at', { ascending: false })
-    .range(from, to);
-  if (state) query = query.eq('state', state);
-  if (orderId) query = query.eq('order_id', orderId);
-  const { data, error, count } = await query;
-  if (error) throw toServiceError(error);
-  const total = count ?? data.length;
-  return { items: data, total, page, pageSize, hasMore: from + data.length < total };
-}
-
-/** Yönetici: talebi onaylar veya reddeder. */
-export async function decideStatusRequest(requestId: string, approve: boolean): Promise<void> {
-  const { error } = await supabase.rpc('decide_order_status_request', { p_request_id: requestId, p_approve: approve });
-  if (error) throw toServiceError(error);
-}
-
-/** Sipariş için temsilcinin yapabileceği şey: serbest değişiklik, onaylı tek değişiklik, talep gerekli, bekleyen talep. */
-export type StatusEditMode = 'free' | 'approved' | 'needs-request' | 'request-pending';
-
-export function statusEditMode(status: OrderStatus, requests: Pick<StatusRequest, 'state'>[]): StatusEditMode {
-  if (status === 'pending') return 'free';
-  if (requests.some((r) => r.state === 'approved')) return 'approved';
-  if (requests.some((r) => r.state === 'pending')) return 'request-pending';
-  return 'needs-request';
+/** Temsilci bu siparişi onaylayabilir / iptal edebilir mi: bekleyen ve müşterinin kendi verdiği sipariş. */
+export function canDecideOrder(order: Pick<Order, 'status' | 'user_id' | 'created_by'>): boolean {
+  return order.status === 'pending' && (order.created_by === null || order.created_by === order.user_id);
 }
