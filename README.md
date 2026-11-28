@@ -1,7 +1,7 @@
 # webShop
 
 B2B müşterilerin ürünleri görüp sipariş verebildiği; iOS, Android ve Web'de tek kod tabanıyla çalışan webshop.
-Kurallar için [`claude.md`](claude.md) ve [`structure.md`](structure.md) dosyalarına bakın.
+Kurallar için [`CLAUDE.md`](CLAUDE.md) ve [`structure.md`](structure.md) dosyalarına bakın.
 
 **Teknoloji:** Expo (React Native) + Expo Router + TypeScript · NativeWind + Material Design 3 · Supabase (PostgreSQL, Auth, RLS)
 
