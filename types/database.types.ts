@@ -20,6 +20,7 @@ export type Database = {
           description: string
           id: string
           image_url: string | null
+          is_featured: boolean
           name: string
           slug: string
           sort_order: number
@@ -29,6 +30,7 @@ export type Database = {
           description?: string
           id?: string
           image_url?: string | null
+          is_featured?: boolean
           name: string
           slug: string
           sort_order?: number
@@ -38,6 +40,7 @@ export type Database = {
           description?: string
           id?: string
           image_url?: string | null
+          is_featured?: boolean
           name?: string
           slug?: string
           sort_order?: number
@@ -93,6 +96,7 @@ export type Database = {
         Row: {
           account_code: string | null
           created_at: string
+          created_by: string | null
           currency: string
           id: string
           note: string | null
@@ -109,6 +113,7 @@ export type Database = {
         Insert: {
           account_code?: string | null
           created_at?: string
+          created_by?: string | null
           currency?: string
           id?: string
           note?: string | null
@@ -125,6 +130,7 @@ export type Database = {
         Update: {
           account_code?: string | null
           created_at?: string
+          created_by?: string | null
           currency?: string
           id?: string
           note?: string | null
@@ -139,6 +145,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "orders_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "orders_user_id_fkey"
             columns: ["user_id"]
@@ -244,6 +257,7 @@ export type Database = {
           phone: string
           plan_tier: string
           role: Database["public"]["Enums"]["user_role"]
+          sales_rep_id: string | null
           subscription_status: string
           tax_number: string | null
           updated_at: string
@@ -261,6 +275,7 @@ export type Database = {
           phone?: string
           plan_tier?: string
           role?: Database["public"]["Enums"]["user_role"]
+          sales_rep_id?: string | null
           subscription_status?: string
           tax_number?: string | null
           updated_at?: string
@@ -278,6 +293,7 @@ export type Database = {
           phone?: string
           plan_tier?: string
           role?: Database["public"]["Enums"]["user_role"]
+          sales_rep_id?: string | null
           subscription_status?: string
           tax_number?: string | null
           updated_at?: string
@@ -290,6 +306,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "profiles_sales_rep_id_fkey"
+            columns: ["sales_rep_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
     }
@@ -297,9 +320,53 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_category_stats: {
+        Args: never
+        Returns: {
+          category_id: string
+          order_count: number
+          revenue: number
+          units_sold: number
+        }[]
+      }
+      admin_dashboard: { Args: never; Returns: Json }
+      create_order_internal: {
+        Args: {
+          p_created_by: string
+          p_customer_id: string
+          p_items: Json
+          p_note: string
+        }
+        Returns: string
+      }
       is_admin: { Args: never; Returns: boolean }
       is_approved_customer: { Args: never; Returns: boolean }
+      is_my_customer: { Args: { p_customer_id: string }; Returns: boolean }
+      is_sales_rep: { Args: never; Returns: boolean }
       place_order: { Args: { p_items: Json; p_note?: string }; Returns: string }
+      place_order_for_customer: {
+        Args: { p_customer_id: string; p_items: Json; p_note?: string }
+        Returns: string
+      }
+      popular_categories: {
+        Args: { p_limit?: number }
+        Returns: {
+          created_at: string
+          description: string
+          id: string
+          image_url: string | null
+          is_featured: boolean
+          name: string
+          slug: string
+          sort_order: number
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "categories"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       set_customer_approval: {
         Args: {
           p_status: Database["public"]["Enums"]["approval_status"]
@@ -316,7 +383,7 @@ export type Database = {
         | "shipped"
         | "delivered"
         | "cancelled"
-      user_role: "customer" | "admin"
+      user_role: "customer" | "admin" | "sales_rep"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -452,7 +519,7 @@ export const Constants = {
         "delivered",
         "cancelled",
       ],
-      user_role: ["customer", "admin"],
+      user_role: ["customer", "admin", "sales_rep"],
     },
   },
 } as const

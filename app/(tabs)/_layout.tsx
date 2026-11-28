@@ -3,6 +3,7 @@ import { Tabs } from 'expo-router/js-tabs';
 import type { ComponentProps } from 'react';
 import type { ColorValue } from 'react-native';
 
+import { sceneStyle } from '@/components/layout';
 import { fontFamilies } from '@/constants/theme';
 import { useCart } from '@/hooks/useCart';
 import { useColors } from '@/hooks/useColors';
@@ -39,7 +40,7 @@ export default function TabsLayout() {
       tabBar={wide ? hiddenTabBar : undefined}
       screenOptions={{
         headerShown: false,
-        sceneStyle: { backgroundColor: 'transparent' },
+        sceneStyle: sceneStyle(c),
         tabBarActiveTintColor: c.primary,
         tabBarInactiveTintColor: c['on-surface-variant'],
         tabBarLabelStyle: { fontFamily: fontFamilies['600'], fontSize: 11 },

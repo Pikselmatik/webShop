@@ -5,7 +5,8 @@ import { Pressable, View } from 'react-native';
 
 import { PriceTag, QuantityStepper } from '@/components/features';
 import { PageHeader } from '@/components/layout';
-import { Banner, Button, Card, EmptyState, IconButton, Screen, Text, TextField } from '@/components/ui';
+import { Avatar, Banner, Button, Card, Chip, EmptyState, IconButton, Screen, Text, TextField } from '@/components/ui';
+import { useAsync } from '@/hooks/useAsync';
 import { cartCount, cartTotal } from '@/hooks/cartReducer';
 import { useCart } from '@/hooks/useCart';
 import { useIsWide } from '@/hooks/useIsWide';
@@ -13,11 +14,19 @@ import { usePriceAccess } from '@/hooks/usePriceAccess';
 import { usePrices } from '@/hooks/usePrices';
 import { useSession } from '@/hooks/useSession';
 import { formatPrice } from '@/services/format';
-import { placeOrder } from '@/services/orders';
+import { placeOrder, placeOrderForCustomer } from '@/services/orders';
+import { listMyCustomers } from '@/services/profile';
 
 export default function CartScreen() {
   const { items, setQuantity, remove, clear } = useCart();
-  const { isSignedIn, isApproved, profileComplete } = useSession();
+  const { session, isSignedIn, isApproved, isSalesRep, profileComplete } = useSession();
+  // Satış temsilcisi siparişi atanmış müşterilerinden biri adına verir.
+  const myCustomers = useAsync(
+    () => (isSalesRep && session ? listMyCustomers(session.user.id) : Promise.resolve([])),
+    [isSalesRep, session?.user.id],
+  );
+  const [customerId, setCustomerId] = useState<string | null>(null);
+  const customer = myCustomers.data?.find((c) => c.id === customerId);
   const wide = useIsWide();
   const access = usePriceAccess();
   const ids = useMemo(() => items.map((i) => i.productId), [items]);
@@ -48,10 +57,11 @@ export default function CartScreen() {
     setError(null);
     setSubmitting(true);
     try {
-      const orderId = await placeOrder(
-        items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
-        note,
-      );
+      const lines = items.map((i) => ({ productId: i.productId, quantity: i.quantity }));
+      const orderId = isSalesRep
+        ? await placeOrderForCustomer(customerId ?? '', lines, note)
+        : await placeOrder(lines, note);
+      setCustomerId(null);
       clear();
       setNote('');
       router.push(`/orders/${orderId}`);
@@ -122,7 +132,38 @@ export default function CartScreen() {
               {total === null ? '—' : formatPrice(total, currency)}
             </Text>
           </View>
-          {!profileComplete ? (
+          {isSalesRep ? (
+            <View className="gap-2">
+              <Text variant="label-large">Sipariş kimin adına?</Text>
+              {myCustomers.data && myCustomers.data.length === 0 ? (
+                <Banner tone="warning" message="Size atanmış müşteri yok. Yöneticiden müşteri ataması isteyin." />
+              ) : (
+                <View className="flex-row flex-wrap gap-2">
+                  {(myCustomers.data ?? []).map((c) => (
+                    <Chip
+                      key={c.id}
+                      onFilled
+                      label={c.full_name || 'İsimsiz'}
+                      selected={customerId === c.id}
+                      onPress={() => setCustomerId(c.id)}
+                    />
+                  ))}
+                </View>
+              )}
+              {customer ? (
+                <View className="flex-row items-center gap-3 rounded-2xl bg-surface p-3">
+                  <Avatar name={customer.full_name} />
+                  <View className="flex-1">
+                    <Text variant="title-small">{customer.full_name}</Text>
+                    <Text variant="body-small" className="text-on-surface-variant" numberOfLines={2}>
+                      {customer.phone} · {customer.address}
+                    </Text>
+                  </View>
+                </View>
+              ) : null}
+            </View>
+          ) : null}
+          {!profileComplete && !isSalesRep ? (
             <>
               <Banner tone="error" message="Sipariş vermeden önce ad soyad, telefon, adres ve ülke bilgilerinizi tamamlayın." />
               <Button title="Bilgilerimi tamamla" variant="dark" onPress={() => router.navigate('/account')} />
@@ -131,7 +172,15 @@ export default function CartScreen() {
             <>
               <TextField label="Sipariş notu" value={note} onChangeText={setNote} multiline helper="İsteğe bağlı" onFilled />
               {error ? <Banner tone="error" message={error} /> : null}
-              <Button title="Siparişi tamamla" icon="arrow-forward" iconRight size="lg" onPress={submit} loading={submitting} />
+              <Button
+                title={isSalesRep && customer ? `${customer.full_name} adına sipariş ver` : 'Siparişi tamamla'}
+                icon="arrow-forward"
+                iconRight
+                size="lg"
+                onPress={submit}
+                loading={submitting}
+                disabled={isSalesRep && !customer}
+              />
             </>
           )}
         </>

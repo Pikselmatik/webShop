@@ -25,7 +25,7 @@ export function Screen({ children, scroll = true, edges = ['top'], className }: 
     </View>
   );
   return (
-    <SafeAreaView edges={wide ? [] : edges} className={cn('flex-1', wide ? 'bg-transparent' : 'bg-surface')}>
+    <SafeAreaView edges={wide ? [] : edges} className="flex-1 bg-surface">
       {scroll ? (
         <ScrollView contentContainerClassName="flex-grow" keyboardShouldPersistTaps="handled">
           {content}

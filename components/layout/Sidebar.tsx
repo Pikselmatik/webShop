@@ -9,7 +9,7 @@ import { useAsync } from '@/hooks/useAsync';
 import { useCart } from '@/hooks/useCart';
 import { useColors } from '@/hooks/useColors';
 import { useSession } from '@/hooks/useSession';
-import { listCategories } from '@/services/catalog';
+import { listPopularCategories } from '@/services/catalog';
 
 import { activeNavKey, visibleNavItems, type NavItem } from './nav';
 
@@ -100,8 +100,9 @@ export function Sidebar({ compact, width }: { compact: boolean; width: number })
   const pathname = usePathname();
   const active = activeNavKey(pathname);
   const { count } = useCart();
-  const { isSignedIn, isAdmin, profile, isApproved, signOut } = useSession();
-  const categories = useAsync(listCategories, []);
+  const { isSignedIn, isAdmin, isSalesRep, profile, isApproved, signOut } = useSession();
+  // Yöneticinin sabitledikleri önce, kalanı satışa göre (veritabanında popular_categories).
+  const categories = useAsync(() => listPopularCategories(5), []);
   const items = visibleNavItems({ isSignedIn, isAdmin });
 
   return (
@@ -128,7 +129,7 @@ export function Sidebar({ compact, width }: { compact: boolean; width: number })
             <Text variant="label-medium" className="mb-2 px-4 text-on-surface-variant">
               Popüler kategoriler
             </Text>
-            {categories.data.slice(0, 5).map((cat, i) => (
+            {categories.data.map((cat, i) => (
               <Pressable
                 key={cat.id}
                 accessibilityRole="link"
@@ -176,7 +177,7 @@ export function Sidebar({ compact, width }: { compact: boolean; width: number })
                     {profile?.full_name || 'Üye'}
                   </Text>
                   <Text variant="body-small" className="text-on-surface-variant">
-                    {isAdmin ? 'Yönetici' : isApproved ? 'Onaylı müşteri' : 'Onay bekliyor'}
+                    {isAdmin ? 'Yönetici' : isSalesRep ? 'Satış temsilcisi' : isApproved ? 'Onaylı müşteri' : 'Onay bekliyor'}
                   </Text>
                 </View>
               </View>

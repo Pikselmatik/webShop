@@ -18,6 +18,7 @@ Bu proje; iOS, Android ve Web platformlarında tek kod tabanıyla çalışan, Ex
 - `app/`: Expo Router dosya tabanlı yönlendirme (hem mobil hem web URL rotaları)
 - `components/ui/`: Material Design 3 standartlarında NativeWind ile stillendirilmiş ortak bileşenler (Button, Card, TextInput, Dialog, FAB vb.)
 - `components/features/`: İş mantığına bağlı özellik bileşenleri (ürün kartı, `HeroBento` tanıtım alanı, `PromoTile` pastel kutular)
+- `components/admin/`: Yönetim paneli sekmeleri (Genel bakış + günlük ciro grafiği, Üyeler, Siparişler, Ürünler, Kategoriler)
 - `components/layout/`: Uygulama çerçevesi: `AppShell` (geniş ekranda gri tuval + beyaz panel), `Sidebar` (sol menü), `PageHeader` (sayfa başlığı + sepet hapı + avatar)
 - `hooks/`: Özel React hook'ları, oturum yönetimi, yetki kontrolü ve veri çekme mantığı
 - `services/`: Supabase istemcisi (`supabase.ts`) ve veritabanı sorgu servisleri
@@ -56,6 +57,10 @@ Görsel dil: sade, ferah, "bento" düzenli modern e-ticaret. Açık gri tuval ü
 - Doğrudan bileşen içinden `supabase.from(...)` çağrısı yapma; tüm veri erişimini `services/` altındaki fonksiyonlara izole et.
 - Büyük veri listelerinde sayfalama (`.range(from, to)`) olmadan sorgu atma.
 
+- Roller: `customer`, `sales_rep`, `admin`. Satış temsilcisi yalnız kendisine atanmış (`profiles.sales_rep_id`) müşterileri görür ve onlar adına `place_order_for_customer` ile sipariş verir; siparişi giren `orders.created_by`'da tutulur. Yeni bir yetki kuralı eklerken `supabase/tests/rls_test.sql`'e test ekle ve migration'ı önce yerel PostgreSQL'de (`supabase/tests/supabase_shim.sql`) çalıştır.
+- Popüler kategoriler `popular_categories()` ile gelir (yönetici sabitledikleri önce, sonra satış); satış rakamlarını herkese açık fonksiyonlardan döndürme.
+- Tetikleyici (trigger) fonksiyonlarının API'den çağrılmasını `revoke execute ... from public, anon, authenticated` ile kapat.
+
 # Kodlama Kuralları
 - `any` tipini kullanma; dış kaynaklardan veya formlardan gelen verileri `zod` ile doğrula.
 - Mevcut bileşen veya yardımcı fonksiyon varsa yenisini yazmak yerine onu genişlet.
@@ -79,6 +84,8 @@ Görsel dil: sade, ferah, "bento" düzenli modern e-ticaret. Açık gri tuval ü
 - Ortam değişkenlerinde yalnızca `EXPO_PUBLIC_SUPABASE_URL` ve `EXPO_PUBLIC_SUPABASE_ANON_KEY` anahtarlarını istemci tarafında kullan; `SERVICE_ROLE_KEY` anahtarını asla istemci koduna veya repoya ekleme.
 
 # Dikkat Edilecekler (Gotchas)
+- Sekme ve yığın ekranlarının arka planı opak olmalı (`components/layout/sceneStyle.ts`). Şeffaf yapılırsa menüden sayfa değiştirince önceki sayfalar alttan görünür.
+- Grafiklerde renkleri `chart-*` token'larından al; yeni grafik rengi eklemeden önce dataviz doğrulayıcısıyla açık ve koyu temada kontrol et.
 - Web'de çalışan bazı kütüphaneler (doğrudan `window` veya `document` erişimi olanlar) iOS/Android derlemesini kırar; paket eklerken Expo ve React Native Web uyumluluğunu kontrol et.
 - NativeWind v4+ kullanırken `global.css` ve `metro.config.js` yapılandırmalarının bozulmamasına dikkat et; web ve mobil stil derlemelerini her büyük UI değişikliğinde test et.
 - `tailwind.config.js` içinde `darkMode: 'class'` kalmalı. `'media'` yapılırsa web geliştirme sunucusunda "Cannot manually set color scheme, as dark mode is type 'media'" hatası çıkar. Koyu tema yine sistem ayarını izler, çünkü renkler `global.css`'teki `@media (prefers-color-scheme: dark)` değişkenlerinden gelir.

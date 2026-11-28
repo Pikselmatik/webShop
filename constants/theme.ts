@@ -49,6 +49,7 @@ export const tokenNames = [
   'promo-peach',
   'promo-lilac',
   'on-promo',
+  'chart-1',
 ] as const;
 
 export type ColorToken = (typeof tokenNames)[number];
@@ -93,6 +94,8 @@ export const colors: Record<ColorScheme, Record<ColorToken, string>> = {
     'promo-peach': '#FFE3D6',
     'promo-lilac': '#ECE5FF',
     'on-promo': '#16171B',
+    // Grafik işaretleri (çubuk vb.); dataviz doğrulayıcısından geçmiş tonlar
+    'chart-1': '#3355FF',
   },
   dark: {
     primary: '#8DA2FF',
@@ -132,6 +135,7 @@ export const colors: Record<ColorScheme, Record<ColorToken, string>> = {
     'promo-peach': '#3A2016',
     'promo-lilac': '#261F40',
     'on-promo': '#ECEDF1',
+    'chart-1': '#7B93FF',
   },
 };
 

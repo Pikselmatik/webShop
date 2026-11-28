@@ -1,4 +1,6 @@
 import { activeNavKey, visibleNavItems } from '@/components/layout/nav';
+import { sceneStyle } from '@/components/layout/sceneStyle';
+import { colors } from '@/constants/theme';
 import { layoutForWidth, RAIL_WIDTH, SIDEBAR_WIDTH } from '@/hooks/useIsWide';
 
 describe('layoutForWidth', () => {
@@ -36,5 +38,16 @@ describe('menü', () => {
     expect(keys({ isSignedIn: true, isAdmin: false })).toContain('orders');
     expect(keys({ isSignedIn: true, isAdmin: false })).not.toContain('admin');
     expect(keys({ isSignedIn: true, isAdmin: true })).toContain('admin');
+  });
+});
+
+describe('sceneStyle', () => {
+  // Hata: şeffaf arka planda menüden sayfa değiştirince önceki sayfalar alttan görünüyordu.
+  it('ekran arka planı her iki temada da opak', () => {
+    for (const scheme of ['light', 'dark'] as const) {
+      const { backgroundColor } = sceneStyle(colors[scheme]);
+      expect(backgroundColor).toMatch(/^#[0-9A-F]{6}$/i);
+      expect(backgroundColor).not.toBe('transparent');
+    }
   });
 });
