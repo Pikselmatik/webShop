@@ -3,11 +3,12 @@ import { Tabs } from 'expo-router/js-tabs';
 import type { ComponentProps } from 'react';
 import type { ColorValue } from 'react-native';
 
-import { sceneStyle } from '@/components/layout';
+import { canSeeAdminArea, sceneStyle } from '@/components/layout';
 import { fontFamilies } from '@/constants/theme';
 import { useCart } from '@/hooks/useCart';
 import { useColors } from '@/hooks/useColors';
 import { useIsWide } from '@/hooks/useIsWide';
+import { useNotifications } from '@/hooks/useNotifications';
 import { useSession } from '@/hooks/useSession';
 
 type IconName = ComponentProps<typeof MaterialIcons>['name'];
@@ -33,7 +34,10 @@ export default function TabsLayout() {
   const c = useColors();
   const wide = useIsWide();
   const { count } = useCart();
-  const { isAdmin } = useSession();
+  const { can, isSignedIn, isAdmin } = useSession();
+  const notes = useNotifications();
+  const adminArea = isSignedIn && canSeeAdminArea(can);
+  const approver = isSignedIn && !isAdmin && can('orders.update_status');
 
   return (
     <Tabs
@@ -55,6 +59,15 @@ export default function TabsLayout() {
         name="cart"
         options={{ title: 'Sepet', tabBarIcon: icon('shopping-bag'), tabBarBadge: count > 0 ? count : undefined }}
       />
+      <Tabs.Screen
+        name="approvals"
+        options={{
+          title: 'Onaylar',
+          tabBarIcon: icon('pending-actions'),
+          tabBarBadge: notes.pending_orders > 0 ? notes.pending_orders : undefined,
+          tabBarItemStyle: approver ? { minHeight: 56 } : { display: 'none' },
+        }}
+      />
       <Tabs.Screen name="account" options={{ title: 'Hesabım', tabBarIcon: icon('person-outline') }} />
       <Tabs.Screen
         name="admin"
@@ -63,7 +76,8 @@ export default function TabsLayout() {
           tabBarIcon: icon('tune'),
           // href: null kullanılmaz; profil yüklenmeden önce doğrudan /admin adresine gelen yönetici yönlendirilirdi.
           // Yetki kontrolü ekranın kendisinde ve veritabanında (RLS) yapılır.
-          tabBarItemStyle: isAdmin ? { minHeight: 56 } : { display: 'none' },
+          tabBarBadge: notes.pending_members + notes.pending_status_requests > 0 ? notes.pending_members + notes.pending_status_requests : undefined,
+          tabBarItemStyle: adminArea ? { minHeight: 56 } : { display: 'none' },
         }}
       />
     </Tabs>
