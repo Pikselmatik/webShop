@@ -9,7 +9,40 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-000000000002', 'eksik@example.com', '{}'),
   ('00000000-0000-0000-0000-000000000003', 'admin@example.com',
    '{"full_name":"Yönetici","phone":"1","address":"x","country":"TR"}');
-update public.profiles set role = 'admin' where id = '00000000-0000-0000-0000-000000000003';
+update public.profiles set role = 'admin', approval_status = 'approved' where id = '00000000-0000-0000-0000-000000000003';
+
+-- 0) Onay bekleyen müşteri fiyat göremez ve sipariş veremez
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
+do $$ begin
+  if (select approval_status from public.profiles where id = '00000000-0000-0000-0000-000000000001') <> 'pending' then
+    raise exception 'yeni üye pending başlamalı';
+  end if;
+  if exists (select 1 from public.product_prices) then raise exception 'onaysız müşteri fiyat görmemeli'; end if;
+  begin
+    perform public.place_order(jsonb_build_array(jsonb_build_object('product_id', (select id from public.products limit 1), 'quantity', 1)));
+    raise exception 'onaysız müşteri sipariş verememeli';
+  exception when insufficient_privilege then null; end;
+  begin
+    update public.profiles set approval_status = 'approved' where id = '00000000-0000-0000-0000-000000000001';
+    raise exception 'müşteri kendini onaylayamamalı';
+  exception when insufficient_privilege then null; end;
+  begin
+    perform public.set_customer_approval('00000000-0000-0000-0000-000000000001', 'approved');
+    raise exception 'müşteri set_customer_approval çağıramamalı';
+  exception when insufficient_privilege then null; end;
+end $$;
+
+-- Yönetici müşteriyi onaylar (eksik profilli kullanıcı da onaylanır, sipariş kontrolü ayrıca yapılır)
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000003';
+select public.set_customer_approval('00000000-0000-0000-0000-000000000001', 'approved');
+select public.set_customer_approval('00000000-0000-0000-0000-000000000002', 'approved');
+do $$ begin
+  if (select approved_by from public.profiles where id = '00000000-0000-0000-0000-000000000001') <> '00000000-0000-0000-0000-000000000003' then
+    raise exception 'onaylayan kaydedilmeli';
+  end if;
+end $$;
+reset role;
 
 -- 1) Anonim kullanıcı ürünleri görür, fiyatları göremez
 set local role anon;

@@ -234,6 +234,9 @@ export type Database = {
         Row: {
           account_code: string | null
           address: string
+          approval_status: Database["public"]["Enums"]["approval_status"]
+          approved_at: string | null
+          approved_by: string | null
           country: string
           created_at: string
           full_name: string
@@ -248,6 +251,9 @@ export type Database = {
         Insert: {
           account_code?: string | null
           address?: string
+          approval_status?: Database["public"]["Enums"]["approval_status"]
+          approved_at?: string | null
+          approved_by?: string | null
           country?: string
           created_at?: string
           full_name?: string
@@ -262,6 +268,9 @@ export type Database = {
         Update: {
           account_code?: string | null
           address?: string
+          approval_status?: Database["public"]["Enums"]["approval_status"]
+          approved_at?: string | null
+          approved_by?: string | null
           country?: string
           created_at?: string
           full_name?: string
@@ -273,7 +282,15 @@ export type Database = {
           tax_number?: string | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "profiles_approved_by_fkey"
+            columns: ["approved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
@@ -281,9 +298,18 @@ export type Database = {
     }
     Functions: {
       is_admin: { Args: never; Returns: boolean }
+      is_approved_customer: { Args: never; Returns: boolean }
       place_order: { Args: { p_items: Json; p_note?: string }; Returns: string }
+      set_customer_approval: {
+        Args: {
+          p_status: Database["public"]["Enums"]["approval_status"]
+          p_user_id: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
+      approval_status: "pending" | "approved" | "rejected"
       order_status:
         | "pending"
         | "confirmed"
@@ -418,6 +444,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      approval_status: ["pending", "approved", "rejected"],
       order_status: [
         "pending",
         "confirmed",
