@@ -1,19 +1,22 @@
 import { Image } from 'expo-image';
+import { useState } from 'react';
 import { Switch, View } from 'react-native';
 
-import { Banner, Card, cn, Loading, Pill, Text } from '@/components/ui';
+import { Banner, Button, Card, cn, Loading, Pill, Text, TextField } from '@/components/ui';
 import { FEATURES } from '@/constants/features';
 import { useAsync } from '@/hooks/useAsync';
 import { bumpCatalogVersion } from '@/hooks/useDataVersion';
 import { useColors } from '@/hooks/useColors';
 import { getCategoryStats, setCategoryFeatured } from '@/services/admin';
+import { categoryFormSchema, createCategory, deleteCategory, updateCategory, type CategoryFormInput } from '@/services/adminProducts';
+import { fieldErrors } from '@/services/validation';
 import { listCategories, listPopularCategories } from '@/services/catalog';
 import { formatPrice } from '@/services/format';
 
 export const POPULAR_LIMIT = 5;
 
 /**
- * Yönetim > Kategoriler: "popüler" sabitleme. Sabitlenenler sol menüde ve tanıtım alanında önce
+ * Yönetim > Kategoriler: ekleme, düzenleme, silme (ürünü olan silinmez) ve "popüler" sabitleme. Sabitlenenler sol menüde ve tanıtım alanında önce
  * gelir; kalan yerler son 90 günün satış adedine göre otomatik dolar.
  */
 export function AdminCategories() {
@@ -22,6 +25,28 @@ export function AdminCategories() {
   const stats = useAsync(getCategoryStats, []);
   const popular = useAsync(() => listPopularCategories(POPULAR_LIMIT), []);
   const error = categories.error ?? stats.error ?? popular.error;
+  const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const refresh = () => {
+    categories.reload();
+    popular.reload();
+    bumpCatalogVersion();
+  };
+
+  const remove = async (id: string) => {
+    setActionError(null);
+    try {
+      await deleteCategory(id);
+      setConfirmDelete(null);
+      refresh();
+    } catch (e) {
+      setConfirmDelete(null);
+      setActionError(e instanceof Error ? e.message : 'Silinemedi');
+    }
+  };
 
   const toggle = async (id: string, featured: boolean) => {
     await setCategoryFeatured(id, featured);
@@ -39,6 +64,21 @@ export function AdminCategories() {
 
   return (
     <View className="gap-4">
+      {adding ? (
+        <CategoryEditor
+          title="Yeni kategori"
+          initial={{ name: '', description: '' }}
+          onCancel={() => setAdding(false)}
+          onSave={async (v) => {
+            await createCategory(v);
+            setAdding(false);
+            refresh();
+          }}
+        />
+      ) : (
+        <Button title="Yeni kategori" icon="add" className="self-start" onPress={() => setAdding(true)} />
+      )}
+      {actionError ? <Banner tone="error" message={actionError} /> : null}
       {FEATURES.popularCategories ? null : (
         <Banner
           tone="warning"
@@ -70,6 +110,21 @@ export function AdminCategories() {
       <View className="gap-3">
         {rows.map((cat) => {
           const s = stats.data?.[cat.id];
+          if (editing === cat.id) {
+            return (
+              <CategoryEditor
+                key={cat.id}
+                title={`${cat.name} kategorisini düzenle`}
+                initial={{ name: cat.name, description: cat.description }}
+                onCancel={() => setEditing(null)}
+                onSave={async (v) => {
+                  await updateCategory(cat.id, v);
+                  setEditing(null);
+                  refresh();
+                }}
+              />
+            );
+          }
           return (
             <Card key={cat.id} variant="outlined" className="flex-row flex-wrap items-center gap-4 p-4">
               <View className="h-14 w-14 overflow-hidden rounded-2xl bg-surface-container-low">
@@ -97,10 +152,84 @@ export function AdminCategories() {
                   trackColor={{ true: c.primary, false: c['surface-container-highest'] }}
                 />
               </View>
+              <View className="flex-row flex-wrap gap-2">
+                <Button title="Düzenle" icon="edit" variant="tonal" onPress={() => setEditing(cat.id)} />
+                {confirmDelete === cat.id ? (
+                  <>
+                    <Button title="Evet, sil" icon="delete" variant="dark" onPress={() => void remove(cat.id)} />
+                    <Button title="Vazgeç" variant="text" onPress={() => setConfirmDelete(null)} />
+                  </>
+                ) : (
+                  <Button title="Sil" icon="delete-outline" variant="outlined" onPress={() => setConfirmDelete(cat.id)} />
+                )}
+              </View>
             </Card>
           );
         })}
       </View>
     </View>
+  );
+}
+
+function CategoryEditor({
+  title,
+  initial,
+  onSave,
+  onCancel,
+}: {
+  title: string;
+  initial: CategoryFormInput;
+  onSave: (v: CategoryFormInput) => Promise<void>;
+  onCancel: () => void;
+}) {
+  const [values, setValues] = useState(initial);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const save = async () => {
+    setFormError(null);
+    const parsed = categoryFormSchema.safeParse(values);
+    if (!parsed.success) {
+      setErrors(fieldErrors(parsed.error));
+      return;
+    }
+    setErrors({});
+    setSaving(true);
+    try {
+      await onSave(parsed.data);
+    } catch (e) {
+      setFormError(e instanceof Error ? e.message : 'Kaydedilemedi');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Card variant="filled" className="gap-4 p-5">
+      <Text variant="title-medium">{title}</Text>
+      <TextField
+        label="Kategori adı"
+        required
+        onFilled
+        value={values.name}
+        onChangeText={(t) => setValues((v) => ({ ...v, name: t }))}
+        error={errors.name}
+      />
+      <TextField
+        label="Açıklama"
+        onFilled
+        multiline
+        value={values.description ?? ''}
+        onChangeText={(t) => setValues((v) => ({ ...v, description: t }))}
+        error={errors.description}
+        helper="İsteğe bağlı"
+      />
+      {formError ? <Banner tone="error" message={formError} /> : null}
+      <View className="flex-row flex-wrap gap-3">
+        <Button title="Kaydet" icon="check" onPress={save} loading={saving} />
+        <Button title="Vazgeç" variant="text" onPress={onCancel} />
+      </View>
+    </Card>
   );
 }
