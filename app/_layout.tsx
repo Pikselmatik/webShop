@@ -8,16 +8,24 @@ import { PlusJakartaSans_800ExtraBold } from '@expo-google-fonts/plus-jakarta-sa
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useColorScheme } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppShell, sceneStyle } from '@/components/layout';
 import { colors } from '@/constants/theme';
 import { CartProvider } from '@/hooks/useCart';
 import { SessionProvider } from '@/hooks/useSession';
+import { ThemeProvider as AppThemeProvider, useTheme } from '@/hooks/useTheme';
 
 export default function RootLayout() {
-  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  return (
+    <AppThemeProvider>
+      <RootNavigation />
+    </AppThemeProvider>
+  );
+}
+
+function RootNavigation() {
+  const { scheme } = useTheme();
   const [fontsLoaded, fontError] = useFonts({
     PlusJakartaSans_400Regular,
     PlusJakartaSans_500Medium,

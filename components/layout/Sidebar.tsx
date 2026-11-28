@@ -14,6 +14,7 @@ import { useSession } from '@/hooks/useSession';
 import { listPopularCategories } from '@/services/catalog';
 
 import { activeNavKey, visibleNavItems, type NavItem } from './nav';
+import { ThemeToggle } from './ThemeToggle';
 
 const dotClass: Record<(typeof promoTones)[number], string> = {
   'promo-sky': 'bg-promo-sky',
@@ -166,6 +167,11 @@ export function Sidebar({ compact, width }: { compact: boolean; width: number })
         ) : null}
 
         <View className="flex-1" />
+
+        <View className={compact ? 'items-center pt-6' : 'mt-6'}>
+          <ThemeToggle compact={compact} />
+        </View>
+
 
         {isSignedIn ? (
           compact ? (

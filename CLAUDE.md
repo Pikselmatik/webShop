@@ -88,5 +88,6 @@ Görsel dil: sade, ferah, "bento" düzenli modern e-ticaret. Açık gri tuval ü
 - Grafiklerde renkleri `chart-*` token'larından al; yeni grafik rengi eklemeden önce dataviz doğrulayıcısıyla açık ve koyu temada kontrol et.
 - Web'de çalışan bazı kütüphaneler (doğrudan `window` veya `document` erişimi olanlar) iOS/Android derlemesini kırar; paket eklerken Expo ve React Native Web uyumluluğunu kontrol et.
 - NativeWind v4+ kullanırken `global.css` ve `metro.config.js` yapılandırmalarının bozulmamasına dikkat et; web ve mobil stil derlemelerini her büyük UI değişikliğinde test et.
+- Tema seçimi (Sistem / Açık / Koyu) `hooks/useTheme.tsx` ile yapılır: kökte NativeWind `vars()` ile CSS değişkenleri değiştirilir. Renge ihtiyaç duyan yerlerde RN `useColorScheme` yerine `useColors()` / `useTheme()` kullan, yoksa kullanıcının seçimi yok sayılır.
 - `tailwind.config.js` içinde `darkMode: 'class'` kalmalı. `'media'` yapılırsa web geliştirme sunucusunda "Cannot manually set color scheme, as dark mode is type 'media'" hatası çıkar. Koyu tema yine sistem ayarını izler, çünkü renkler `global.css`'teki `@media (prefers-color-scheme: dark)` değişkenlerinden gelir.
 - Yeni bir native modül eklendiğinde Expo Go yerine Development Build (`npx expo prebuild`) gerekeceğini unutma.

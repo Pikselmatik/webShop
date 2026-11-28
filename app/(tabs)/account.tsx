@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { ProfileForm } from '@/components/features';
-import { PageHeader } from '@/components/layout';
+import { PageHeader, ThemeToggle } from '@/components/layout';
 import { Avatar, Banner, Button, Card, Loading, Pill, Screen, Text } from '@/components/ui';
 import { useSession } from '@/hooks/useSession';
 import { useSubscription } from '@/hooks/useSubscription';
@@ -33,6 +33,9 @@ export default function AccountScreen() {
             <Button title="Kayıt ol" variant="outlined" onPress={() => router.push('/auth/register')} />
           </View>
         </Card>
+        <View className="mt-4">
+          <AppearanceCard />
+        </View>
       </Screen>
     );
   }
@@ -103,6 +106,8 @@ export default function AccountScreen() {
           )}
         </Card>
 
+        <AppearanceCard />
+
         <Button title="Çıkış yap" icon="logout" variant="text" className="self-start" onPress={() => void signOut()} />
       </View>
     </Screen>
@@ -139,6 +144,18 @@ function MyCustomers({ salesRepId }: { salesRepId: string }) {
           {c.account_code ? <Pill label={`Cari: ${c.account_code}`} /> : null}
         </View>
       ))}
+    </Card>
+  );
+}
+
+function AppearanceCard() {
+  return (
+    <Card variant="outlined" className="max-w-3xl gap-3 p-6">
+      <Text variant="title-large">Görünüm</Text>
+      <Text variant="body-small" className="text-on-surface-variant">
+        Sistem seçiliyken cihazınızın açık / koyu ayarı izlenir. Seçim bu cihazda saklanır.
+      </Text>
+      <ThemeToggle className="max-w-md" />
     </Card>
   );
 }
