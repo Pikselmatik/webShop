@@ -1,9 +1,8 @@
-import { useColorScheme } from 'react-native';
-
 import { colors } from '@/constants/theme';
+
+import { useTheme } from './useTheme';
 
 /** className kullanılamayan yerler (ikon rengi, navigasyon) için aktif temanın renkleri. */
 export function useColors() {
-  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
-  return colors[scheme];
+  return colors[useTheme().scheme];
 }

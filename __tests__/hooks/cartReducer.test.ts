@@ -38,3 +38,15 @@ describe('cartCount / cartTotal', () => {
   });
   it('eksik fiyat varsa null döner', () => expect(cartTotal(items, {})).toBeNull());
 });
+
+describe('cartQuantities', () => {
+  it('ürün kimliğine göre adetleri döndürür', () => {
+    const { cartQuantities } = jest.requireActual('@/hooks/cartReducer') as typeof import('@/hooks/cartReducer');
+    const items = [
+      { productId: 'a', slug: 'a', name: 'A', imageUrl: null, unit: 'adet', quantity: 2 },
+      { productId: 'b', slug: 'b', name: 'B', imageUrl: null, unit: 'adet', quantity: 5 },
+    ];
+    expect(cartQuantities(items)).toEqual({ a: 2, b: 5 });
+    expect(cartQuantities([])).toEqual({});
+  });
+});

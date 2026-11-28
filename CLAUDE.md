@@ -58,6 +58,8 @@ Görsel dil: sade, ferah, "bento" düzenli modern e-ticaret. Açık gri tuval ü
 - Büyük veri listelerinde sayfalama (`.range(from, to)`) olmadan sorgu atma.
 
 - Roller: `customer`, `sales_rep`, `admin`. Satış temsilcisi yalnız kendisine atanmış (`profiles.sales_rep_id`) müşterileri görür ve onlar adına `place_order_for_customer` ile sipariş verir; siparişi giren `orders.created_by`'da tutulur. Yeni bir yetki kuralı eklerken `supabase/tests/rls_test.sql`'e test ekle ve migration'ı önce yerel PostgreSQL'de (`supabase/tests/supabase_shim.sql`) çalıştır.
+- Sipariş yalnız müşteri hesabı adına verilir (yönetici ve temsilci kendi adına veremez; temsilci müşterisi adına `place_order_for_customer`).
+- Sipariş durumunu yalnız satış temsilcisi `set_order_status` ile değiştirir; `orders_guard_status` tetikleyicisi doğrudan UPDATE'i (yönetici dahil) engeller. "Onay bekliyor" dışındaki bir durumdan değişiklik için temsilci `request_order_status_change` ile gerekçeli talep açar, yönetici `decide_order_status_request` ile onaylarsa tek bir değişiklik hakkı doğar. Müşteri durumu yalnız takip eder.
 - Popüler kategoriler `popular_categories()` ile gelir (yönetici sabitledikleri önce, sonra satış); satış rakamlarını herkese açık fonksiyonlardan döndürme.
 - Tetikleyici (trigger) fonksiyonlarının API'den çağrılmasını `revoke execute ... from public, anon, authenticated` ile kapat.
 
@@ -88,5 +90,6 @@ Görsel dil: sade, ferah, "bento" düzenli modern e-ticaret. Açık gri tuval ü
 - Grafiklerde renkleri `chart-*` token'larından al; yeni grafik rengi eklemeden önce dataviz doğrulayıcısıyla açık ve koyu temada kontrol et.
 - Web'de çalışan bazı kütüphaneler (doğrudan `window` veya `document` erişimi olanlar) iOS/Android derlemesini kırar; paket eklerken Expo ve React Native Web uyumluluğunu kontrol et.
 - NativeWind v4+ kullanırken `global.css` ve `metro.config.js` yapılandırmalarının bozulmamasına dikkat et; web ve mobil stil derlemelerini her büyük UI değişikliğinde test et.
+- Tema seçimi (Sistem / Açık / Koyu) `hooks/useTheme.tsx` ile yapılır: kökte NativeWind `vars()` ile CSS değişkenleri değiştirilir. Renge ihtiyaç duyan yerlerde RN `useColorScheme` yerine `useColors()` / `useTheme()` kullan, yoksa kullanıcının seçimi yok sayılır.
 - `tailwind.config.js` içinde `darkMode: 'class'` kalmalı. `'media'` yapılırsa web geliştirme sunucusunda "Cannot manually set color scheme, as dark mode is type 'media'" hatası çıkar. Koyu tema yine sistem ayarını izler, çünkü renkler `global.css`'teki `@media (prefers-color-scheme: dark)` değişkenlerinden gelir.
 - Yeni bir native modül eklendiğinde Expo Go yerine Development Build (`npx expo prebuild`) gerekeceğini unutma.

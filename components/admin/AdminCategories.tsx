@@ -2,7 +2,9 @@ import { Image } from 'expo-image';
 import { Switch, View } from 'react-native';
 
 import { Banner, Card, cn, Loading, Pill, Text } from '@/components/ui';
+import { FEATURES } from '@/constants/features';
 import { useAsync } from '@/hooks/useAsync';
+import { bumpCatalogVersion } from '@/hooks/useDataVersion';
 import { useColors } from '@/hooks/useColors';
 import { getCategoryStats, setCategoryFeatured } from '@/services/admin';
 import { listCategories, listPopularCategories } from '@/services/catalog';
@@ -25,6 +27,8 @@ export function AdminCategories() {
     await setCategoryFeatured(id, featured);
     categories.reload();
     popular.reload();
+    // Sol menü ve mağaza popüler listeyi yeniden yüklesin.
+    bumpCatalogVersion();
   };
 
   // En çok satandan aza sırala (satış bilgisi yoksa kategori sırası).
@@ -35,12 +39,18 @@ export function AdminCategories() {
 
   return (
     <View className="gap-4">
+      {FEATURES.popularCategories ? null : (
+        <Banner
+          tone="warning"
+          message="Popüler kategoriler şu an pasif: sol menüde gösterilmiyor. Sabitlemeleriniz kaydedilir; özellik açıldığında kullanılır."
+        />
+      )}
       <Banner
-        message={`Sol menüde ${POPULAR_LIMIT} popüler kategori gösterilir. Sabitlediğiniz kategoriler önce gelir; kalan yerler son 90 günün satışına göre otomatik dolar.`}
+        message={`Özellik açıkken sol menüde ${POPULAR_LIMIT} popüler kategori gösterilir. Sabitlediğiniz kategoriler önce gelir; kalan yerler son 90 günün satışına göre otomatik dolar.`}
       />
       {error ? <Banner tone="error" message={error.message} /> : null}
 
-      {popular.data ? (
+      {FEATURES.popularCategories && popular.data ? (
         <Card variant="filled" className="gap-3 p-5">
           <Text variant="title-medium">Şu an sol menüde</Text>
           <View className="flex-row flex-wrap gap-2">
@@ -70,7 +80,7 @@ export function AdminCategories() {
               <View className="min-w-48 flex-1 gap-1">
                 <View className="flex-row flex-wrap items-center gap-2">
                   <Text variant="title-medium">{cat.name}</Text>
-                  {popularIds.has(cat.id) ? <Pill label="Menüde" tone="success" /> : null}
+                  {FEATURES.popularCategories && popularIds.has(cat.id) ? <Pill label="Menüde" tone="success" /> : null}
                 </View>
                 <Text variant="body-small" className="text-on-surface-variant">
                   Son 90 gün: {s ? `${s.unitsSold} adet · ${s.orderCount} sipariş · ${formatPrice(s.revenue)}` : '—'}

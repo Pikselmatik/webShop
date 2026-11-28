@@ -39,6 +39,11 @@ export function cartReducer(state: CartItem[], action: CartAction): CartItem[] {
   }
 }
 
+/** Ürün kimliğine göre sepetteki adetler (listelerde hızlı bakış için). */
+export function cartQuantities(items: CartItem[]): Record<string, number> {
+  return Object.fromEntries(items.map((i) => [i.productId, i.quantity]));
+}
+
 export function cartCount(items: CartItem[]): number {
   return items.reduce((n, i) => n + i.quantity, 0);
 }

@@ -5,13 +5,16 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
 import { Avatar, Button, cn, IconButton, Text } from '@/components/ui';
 import { promoTones } from '@/constants/theme';
+import { FEATURES } from '@/constants/features';
 import { useAsync } from '@/hooks/useAsync';
+import { useCatalogVersion } from '@/hooks/useDataVersion';
 import { useCart } from '@/hooks/useCart';
 import { useColors } from '@/hooks/useColors';
 import { useSession } from '@/hooks/useSession';
 import { listPopularCategories } from '@/services/catalog';
 
 import { activeNavKey, visibleNavItems, type NavItem } from './nav';
+import { ThemeToggle } from './ThemeToggle';
 
 const dotClass: Record<(typeof promoTones)[number], string> = {
   'promo-sky': 'bg-promo-sky',
@@ -102,7 +105,12 @@ export function Sidebar({ compact, width }: { compact: boolean; width: number })
   const { count } = useCart();
   const { isSignedIn, isAdmin, isSalesRep, profile, isApproved, signOut } = useSession();
   // Yöneticinin sabitledikleri önce, kalanı satışa göre (veritabanında popular_categories).
-  const categories = useAsync(() => listPopularCategories(5), []);
+  // Özellik şimdilik pasif (constants/features.ts); açıkken yönetimdeki değişiklikte yenilenir.
+  const catalogVersion = useCatalogVersion();
+  const categories = useAsync(
+    () => (FEATURES.popularCategories ? listPopularCategories(5) : Promise.resolve([])),
+    [catalogVersion],
+  );
   const items = visibleNavItems({ isSignedIn, isAdmin });
 
   return (
@@ -159,6 +167,11 @@ export function Sidebar({ compact, width }: { compact: boolean; width: number })
         ) : null}
 
         <View className="flex-1" />
+
+        <View className={compact ? 'items-center pt-6' : 'mt-6'}>
+          <ThemeToggle compact={compact} />
+        </View>
+
 
         {isSignedIn ? (
           compact ? (

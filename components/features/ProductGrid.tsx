@@ -1,9 +1,11 @@
-import type { ReactElement } from 'react';
+import { useMemo, type ReactElement } from 'react';
 import { FlatList, View } from 'react-native';
 
 import { Button, cn, EmptyState, Loading } from '@/components/ui';
+import { cartQuantities } from '@/hooks/cartReducer';
 import { useCart } from '@/hooks/useCart';
 import { useAppLayout } from '@/hooks/useIsWide';
+import { useSession } from '@/hooks/useSession';
 import type { PriceMap, ProductWithCategory } from '@/services/catalog';
 
 import type { PriceAccess } from './PriceTag';
@@ -28,7 +30,10 @@ export type ProductGridProps = {
 
 export function ProductGrid({ products, prices, access, loading, hasMore, onLoadMore, header }: ProductGridProps) {
   const { wide, contentWidth } = useAppLayout();
-  const { add } = useCart();
+  const { items, add, setQuantity } = useCart();
+  // Yöneticiler sipariş vermez: karttan sepete ekleme gösterilmez.
+  const { isAdmin } = useSession();
+  const inCart = useMemo(() => cartQuantities(items), [items]);
   const columns = columnsForWidth(Math.min(contentWidth, 1152));
   return (
     <FlatList
@@ -36,6 +41,7 @@ export function ProductGrid({ products, prices, access, loading, hasMore, onLoad
       data={products}
       keyExtractor={(p) => p.id}
       numColumns={columns}
+      extraData={inCart}
       ListHeaderComponent={header}
       contentContainerClassName={cn('mx-auto w-full max-w-6xl pb-24', wide ? 'gap-8 px-8 pt-6' : 'gap-6 px-4 pt-3')}
       columnWrapperClassName={wide ? 'gap-6' : 'gap-3'}
@@ -45,9 +51,13 @@ export function ProductGrid({ products, prices, access, loading, hasMore, onLoad
             product={item}
             access={access}
             price={prices[item.id]}
-            onAdd={() =>
-              add({ productId: item.id, slug: item.slug, name: item.name, imageUrl: item.image_url, unit: item.unit }, 1)
+            onAdd={
+              isAdmin
+                ? undefined
+                : () => add({ productId: item.id, slug: item.slug, name: item.name, imageUrl: item.image_url, unit: item.unit }, 1)
             }
+            cartQuantity={inCart[item.id] ?? 0}
+            onSetQuantity={(q) => setQuantity(item.id, q)}
           />
         </View>
       )}

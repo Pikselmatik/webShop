@@ -5,7 +5,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { CategoryChips, HeroBento, ProductGrid, SectionTitle } from '@/components/features';
 import { PageHeader } from '@/components/layout';
 import { Banner, SearchField } from '@/components/ui';
+import { FEATURES } from '@/constants/features';
 import { useAsync } from '@/hooks/useAsync';
+import { useCatalogVersion } from '@/hooks/useDataVersion';
 import { useIsWide } from '@/hooks/useIsWide';
 import { usePriceAccess } from '@/hooks/usePriceAccess';
 import { usePrices } from '@/hooks/usePrices';
@@ -24,8 +26,12 @@ export default function StoreScreen() {
     return () => clearTimeout(t);
   }, [search]);
 
-  const categories = useAsync(listCategories, []);
-  const popular = useAsync(() => listPopularCategories(1), []);
+  const catalogVersion = useCatalogVersion();
+  const categories = useAsync(listCategories, [catalogVersion]);
+  const popular = useAsync(
+    () => (FEATURES.popularCategories ? listPopularCategories(1) : Promise.resolve([])),
+    [catalogVersion],
+  );
   const list = useProductList({ categoryId: categoryId ?? undefined, search: debounced });
   const ids = useMemo(() => list.products.map((p) => p.id), [list.products]);
   const { prices } = usePrices(ids);

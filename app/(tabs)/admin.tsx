@@ -1,10 +1,9 @@
 import { Redirect } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView } from 'react-native';
 
 import { AdminCategories, AdminMembers, AdminOrders, AdminOverview, AdminProducts } from '@/components/admin';
 import { PageHeader } from '@/components/layout';
-import { Chip, Loading, Screen } from '@/components/ui';
+import { Chip, ChipRow, Loading, Screen } from '@/components/ui';
 import { useSession } from '@/hooks/useSession';
 
 type Tab = 'overview' | 'members' | 'orders' | 'products' | 'categories';
@@ -29,11 +28,11 @@ export default function AdminScreen() {
   return (
     <Screen>
       <PageHeader title="Yönetim" subtitle="Satışlar, üyeler, siparişler, ürünler ve kategoriler" />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="mb-6 gap-2">
+      <ChipRow className="mb-6">
         {TABS.map((t) => (
           <Chip key={t.key} label={t.label} icon={t.icon} selected={tab === t.key} onPress={() => setTab(t.key)} />
         ))}
-      </ScrollView>
+      </ChipRow>
       {tab === 'overview' ? (
         <AdminOverview onOpen={setTab} />
       ) : tab === 'members' ? (
