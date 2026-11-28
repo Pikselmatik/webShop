@@ -253,7 +253,7 @@ function MemberCard({
           onPress={() => router.push(`/admin/members/${u.id}`)}
         />
         <Button
-          title={expanded ? 'Kapat' : isCustomer ? 'Temsilci ata' : 'Rolü değiştir'}
+          title={expanded ? 'Kapat' : isCustomer ? (u.sales_rep_id ? 'Temsilci değiştir' : 'Temsilci ata') : 'Rolü değiştir'}
           variant="tonal"
           icon={expanded ? 'expand-less' : 'tune'}
           onPress={onToggle}
