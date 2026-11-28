@@ -85,11 +85,16 @@ export function AdminOverview({ onOpen }: { onOpen: (tab: 'members' | 'orders' |
           value={formatCompactPrice(data.revenue_30d)}
           hint={
             change === null ? null : (
-              <Pill
-                tone={change >= 0 ? 'success' : 'danger'}
-                icon={change >= 0 ? 'trending-up' : 'trending-down'}
-                label={`${change >= 0 ? '+' : ''}${change}% önceki 30 güne göre`}
-              />
+              <View className="flex-row flex-wrap items-center gap-2">
+                <Pill
+                  tone={change >= 0 ? 'success' : 'danger'}
+                  icon={change >= 0 ? 'trending-up' : 'trending-down'}
+                  label={`${change >= 0 ? '+' : ''}${change}%`}
+                />
+                <Text variant="body-small" className="text-on-promo/70">
+                  önceki 30 güne göre
+                </Text>
+              </View>
             )
           }
         />

@@ -140,7 +140,13 @@ export default function CartScreen() {
               ) : (
                 <View className="flex-row flex-wrap gap-2">
                   {(myCustomers.data ?? []).map((c) => (
-                    <Chip key={c.id} label={c.full_name || 'İsimsiz'} selected={customerId === c.id} onPress={() => setCustomerId(c.id)} />
+                    <Chip
+                      key={c.id}
+                      onFilled
+                      label={c.full_name || 'İsimsiz'}
+                      selected={customerId === c.id}
+                      onPress={() => setCustomerId(c.id)}
+                    />
                   ))}
                 </View>
               )}

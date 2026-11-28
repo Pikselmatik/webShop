@@ -223,9 +223,9 @@ function MemberCard({
                 </Text>
               ) : (
                 <View className="flex-row flex-wrap gap-2">
-                  <Chip label="Atanmamış" selected={!u.sales_rep_id} onPress={() => onAssign(null)} />
+                  <Chip onFilled label="Atanmamış" selected={!u.sales_rep_id} onPress={() => onAssign(null)} />
                   {reps.map((r) => (
-                    <Chip key={r.id} label={r.full_name || 'İsimsiz'} selected={u.sales_rep_id === r.id} onPress={() => onAssign(r.id)} />
+                    <Chip onFilled key={r.id} label={r.full_name || 'İsimsiz'} selected={u.sales_rep_id === r.id} onPress={() => onAssign(r.id)} />
                   ))}
                 </View>
               )}
@@ -240,7 +240,7 @@ function MemberCard({
             ) : (
               <View className="flex-row flex-wrap gap-2">
                 {USER_ROLES.map((r) => (
-                  <Chip key={r} label={roleLabels[r]} selected={u.role === r} onPress={() => u.role !== r && onRole(r)} />
+                  <Chip onFilled key={r} label={roleLabels[r]} selected={u.role === r} onPress={() => u.role !== r && onRole(r)} />
                 ))}
               </View>
             )}
