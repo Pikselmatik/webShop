@@ -1,8 +1,8 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button, Pill, Text } from '@/components/ui';
+import { Button, ChipRow, Pill, Text } from '@/components/ui';
 import { ROOMY_WIDTH, useAppLayout } from '@/hooks/useIsWide';
 import type { Category, ProductWithCategory } from '@/services/catalog';
 
@@ -155,10 +155,10 @@ export function HeroBento({ access, featured, categories, highlight: preferred, 
   return (
     <View className="gap-3">
       {main}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-3">
+      <ChipRow gap="gap-3">
         <View style={{ width: Math.min(320, contentWidth * 0.8) }}>{account}</View>
         {category ? <View style={{ width: Math.min(320, contentWidth * 0.8) }}>{category}</View> : null}
-      </ScrollView>
+      </ChipRow>
     </View>
   );
 }

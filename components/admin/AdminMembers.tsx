@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Avatar, Banner, Button, Card, Chip, Loading, Pill, SearchField, Text } from '@/components/ui';
+import { Avatar, Banner, Button, Card, Chip, ChipRow, Loading, Pill, SearchField, Text } from '@/components/ui';
 import { useAsync } from '@/hooks/useAsync';
 import { useSession } from '@/hooks/useSession';
 import {
@@ -74,7 +74,7 @@ export function AdminMembers() {
 
   return (
     <View className="gap-4">
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
+      <ChipRow>
         {roleFilters.map((f) => (
           <Chip
             key={f.key}
@@ -86,7 +86,7 @@ export function AdminMembers() {
             }}
           />
         ))}
-      </ScrollView>
+      </ChipRow>
       <View className="flex-row flex-wrap items-center gap-3">
         <SearchField
           value={search}

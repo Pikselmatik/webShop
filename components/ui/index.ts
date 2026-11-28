@@ -3,6 +3,7 @@ export { Banner } from './Banner';
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './Button';
 export { Card, PressableCard, type CardVariant } from './Card';
 export { Chip } from './Chip';
+export { ChipRow, chipRowStyle } from './ChipRow';
 export { cn } from './cn';
 export { EmptyState } from './EmptyState';
 export { Fab } from './Fab';

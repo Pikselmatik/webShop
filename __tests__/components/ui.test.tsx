@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
-import { Banner, Button, Chip, fontClass, IconButton, initials, Pill, SearchField, TextField } from '@/components/ui';
+import { Banner, Button, Chip, ChipRow, chipRowStyle, fontClass, IconButton, initials, Pill, SearchField, TextField } from '@/components/ui';
 import { defaultTextColor } from '@/components/ui/Text';
 
 describe('Button', () => {
@@ -101,5 +101,18 @@ describe('IconButton / Pill', () => {
   it('pill etiketini gösterir', async () => {
     await render(<Pill label="Onaylı" tone="success" icon="check" />);
     expect(screen.getByText('Onaylı')).toBeTruthy();
+  });
+});
+
+describe('ChipRow', () => {
+  // Hata: yatay satır boş kalan yüksekliği doldurup çipleri dikine uzatıyordu (Yönetim > Üyeler > Yöneticiler).
+  it('satır büyümez, içeriği kadar yüksek kalır', async () => {
+    expect(chipRowStyle).toEqual({ flexGrow: 0, flexShrink: 0 });
+    await render(
+      <ChipRow>
+        <Chip label="Müşteriler" selected />
+      </ChipRow>,
+    );
+    expect(screen.getByRole('button', { name: 'Müşteriler' })).toBeTruthy();
   });
 });
