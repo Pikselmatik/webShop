@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import { Switch, View } from 'react-native';
 
@@ -8,7 +9,14 @@ import { useAsync } from '@/hooks/useAsync';
 import { bumpCatalogVersion } from '@/hooks/useDataVersion';
 import { useColors } from '@/hooks/useColors';
 import { getCategoryStats, setCategoryFeatured } from '@/services/admin';
-import { categoryFormSchema, createCategory, deleteCategory, updateCategory, type CategoryFormInput } from '@/services/adminProducts';
+import {
+  categoryFormSchema,
+  createCategory,
+  deleteCategory,
+  updateCategory,
+  uploadProductImage,
+  type CategoryFormInput,
+} from '@/services/adminProducts';
 import { fieldErrors } from '@/services/validation';
 import { listCategories, listPopularCategories } from '@/services/catalog';
 import { formatPrice } from '@/services/format';
@@ -67,7 +75,7 @@ export function AdminCategories() {
       {adding ? (
         <CategoryEditor
           title="Yeni kategori"
-          initial={{ name: '', description: '' }}
+          initial={{ name: '', description: '', image_url: null }}
           onCancel={() => setAdding(false)}
           onSave={async (v) => {
             await createCategory(v);
@@ -115,7 +123,7 @@ export function AdminCategories() {
               <CategoryEditor
                 key={cat.id}
                 title={`${cat.name} kategorisini düzenle`}
-                initial={{ name: cat.name, description: cat.description }}
+                initial={{ name: cat.name, description: cat.description, image_url: cat.image_url }}
                 onCancel={() => setEditing(null)}
                 onSave={async (v) => {
                   await updateCategory(cat.id, v);
@@ -186,6 +194,23 @@ function CategoryEditor({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+
+  const pickImage = async () => {
+    setFormError(null);
+    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.85, allowsEditing: true, aspect: [1, 1] });
+    const asset = result.canceled ? undefined : result.assets[0];
+    if (!asset) return;
+    setUploading(true);
+    try {
+      const url = await uploadProductImage(asset.uri, asset.mimeType, 'categories');
+      setValues((v) => ({ ...v, image_url: url }));
+    } catch (e) {
+      setFormError(e instanceof Error ? e.message : 'Görsel yüklenemedi');
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const save = async () => {
     setFormError(null);
@@ -208,6 +233,29 @@ function CategoryEditor({
   return (
     <Card variant="filled" className="gap-4 p-5">
       <Text variant="title-medium">{title}</Text>
+      <View className="flex-row flex-wrap items-center gap-4">
+        <View className="h-24 w-24 items-center justify-center overflow-hidden rounded-2xl bg-surface-container-high">
+          {values.image_url ? (
+            <Image source={values.image_url} contentFit="cover" style={{ width: '100%', height: '100%' }} />
+          ) : (
+            <Text variant="label-small" className="text-on-surface-variant">
+              Görsel yok
+            </Text>
+          )}
+        </View>
+        <View className="flex-row flex-wrap gap-2">
+          <Button
+            title={values.image_url ? 'Görseli değiştir' : 'Görsel seç'}
+            icon="add-photo-alternate"
+            variant="tonal"
+            loading={uploading}
+            onPress={() => void pickImage()}
+          />
+          {values.image_url ? (
+            <Button title="Kaldır" variant="text" onPress={() => setValues((v) => ({ ...v, image_url: null }))} />
+          ) : null}
+        </View>
+      </View>
       <TextField
         label="Kategori adı"
         required

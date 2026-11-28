@@ -13,7 +13,7 @@ describe('kategori yönetimi', () => {
     const insert = createQueryMock({ data: { id: 'c9' }, error: null });
     mockFrom.mockReturnValueOnce(last.builder).mockReturnValueOnce(insert.builder);
     await expect(createCategory({ name: ' Ofis Ürünleri ', description: '' })).resolves.toBe('c9');
-    expect(insert.calls[0]).toEqual(['insert', [{ name: 'Ofis Ürünleri', description: '', slug: 'ofis-urunleri', sort_order: 5 }]]);
+    expect(insert.calls[0]).toEqual(['insert', [{ name: 'Ofis Ürünleri', description: '', image_url: null, slug: 'ofis-urunleri', sort_order: 5 }]]);
   });
 
   it('aynı adresli kategoriyi ve kısa adı Türkçe hatayla reddeder', async () => {
