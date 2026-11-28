@@ -25,15 +25,18 @@ export async function updateProductPrice(productId: string, price: number): Prom
 }
 
 export type ApprovalStatus = Enums<'approval_status'>;
-export type UserRole = Enums<'user_role'>;
+/** Rol anahtarı (roles.key): sistem rolleri ve yöneticinin oluşturduğu roller. */
+export type UserRole = string;
 export const APPROVAL_STATUSES: ApprovalStatus[] = ['pending', 'approved', 'rejected'];
-export const USER_ROLES: UserRole[] = ['customer', 'sales_rep', 'admin'];
-
-export const roleLabels: Record<UserRole, string> = {
+/** Rol adları veritabanından (roles) gelir; yüklenene kadar sistem rolleri için yedek adlar. */
+export const fallbackRoleLabels: Record<string, string> = {
   customer: 'Müşteri',
   sales_rep: 'Satış temsilcisi',
   admin: 'Yönetici',
 };
+export function roleLabel(key: string, names?: Record<string, string>): string {
+  return names?.[key] ?? fallbackRoleLabels[key] ?? key;
+}
 
 export type MemberQuery = {
   role?: UserRole;
@@ -170,4 +173,13 @@ export async function getDashboard(): Promise<Dashboard> {
 export function percentChange(current: number, previous: number): number | null {
   if (!previous) return null;
   return Math.round(((current - previous) / previous) * 100);
+}
+
+/** Yönetici: rol anahtarına göre kullanıcı sayıları (roller sayfası için). */
+export async function countMembersByRole(): Promise<Record<string, number>> {
+  const { data, error } = await supabase.from('profiles').select('role').range(0, 9999);
+  if (error) throw toServiceError(error);
+  const out: Record<string, number> = {};
+  for (const r of data) out[r.role] = (out[r.role] ?? 0) + 1;
+  return out;
 }

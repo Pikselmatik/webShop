@@ -222,6 +222,33 @@ export type Database = {
           },
         ]
       }
+      permissions: {
+        Row: {
+          category: string
+          created_at: string
+          description: string
+          is_system: boolean
+          key: string
+          name: string
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          description?: string
+          is_system?: boolean
+          key: string
+          name: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          description?: string
+          is_system?: boolean
+          key?: string
+          name?: string
+        }
+        Relationships: []
+      }
       product_prices: {
         Row: {
           currency: string
@@ -317,7 +344,7 @@ export type Database = {
           id: string
           phone: string
           plan_tier: string
-          role: Database["public"]["Enums"]["user_role"]
+          role: string
           sales_rep_id: string | null
           subscription_status: string
           tax_number: string | null
@@ -335,7 +362,7 @@ export type Database = {
           id: string
           phone?: string
           plan_tier?: string
-          role?: Database["public"]["Enums"]["user_role"]
+          role?: string
           sales_rep_id?: string | null
           subscription_status?: string
           tax_number?: string | null
@@ -353,7 +380,7 @@ export type Database = {
           id?: string
           phone?: string
           plan_tier?: string
-          role?: Database["public"]["Enums"]["user_role"]
+          role?: string
           sales_rep_id?: string | null
           subscription_status?: string
           tax_number?: string | null
@@ -368,6 +395,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "profiles_role_fkey"
+            columns: ["role"]
+            isOneToOne: false
+            referencedRelation: "roles"
+            referencedColumns: ["key"]
+          },
+          {
             foreignKeyName: "profiles_sales_rep_id_fkey"
             columns: ["sales_rep_id"]
             isOneToOne: false
@@ -375,6 +409,60 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      role_permissions: {
+        Row: {
+          permission_key: string
+          role_key: string
+        }
+        Insert: {
+          permission_key: string
+          role_key: string
+        }
+        Update: {
+          permission_key?: string
+          role_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "role_permissions_permission_key_fkey"
+            columns: ["permission_key"]
+            isOneToOne: false
+            referencedRelation: "permissions"
+            referencedColumns: ["key"]
+          },
+          {
+            foreignKeyName: "role_permissions_role_key_fkey"
+            columns: ["role_key"]
+            isOneToOne: false
+            referencedRelation: "roles"
+            referencedColumns: ["key"]
+          },
+        ]
+      }
+      roles: {
+        Row: {
+          created_at: string
+          description: string
+          is_system: boolean
+          key: string
+          name: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string
+          is_system?: boolean
+          key: string
+          name: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          is_system?: boolean
+          key?: string
+          name?: string
+        }
+        Relationships: []
       }
     }
     Views: {
@@ -405,7 +493,10 @@ export type Database = {
         Args: { p_approve: boolean; p_request_id: string }
         Returns: undefined
       }
+      has_permission: { Args: { p_permission: string }; Returns: boolean }
       is_admin: { Args: never; Returns: boolean }
+      my_notifications: { Args: never; Returns: Json }
+      my_permissions: { Args: never; Returns: string[] }
       is_approved_customer: { Args: never; Returns: boolean }
       is_my_customer: { Args: { p_customer_id: string }; Returns: boolean }
       is_sales_rep: { Args: never; Returns: boolean }
@@ -441,6 +532,7 @@ export type Database = {
         }
         Returns: string
       }
+      role_has_permission: { Args: { p_permission: string; p_role: string }; Returns: boolean }
       set_customer_approval: {
         Args: {
           p_status: Database["public"]["Enums"]["approval_status"]
@@ -448,6 +540,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      user_has_permission: { Args: { p_permission: string; p_user: string }; Returns: boolean }
       set_order_status: {
         Args: {
           p_order_id: string
@@ -465,7 +558,6 @@ export type Database = {
         | "delivered"
         | "cancelled"
       status_request_state: "pending" | "approved" | "rejected" | "used"
-      user_role: "customer" | "admin" | "sales_rep"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -602,7 +694,6 @@ export const Constants = {
         "cancelled",
       ],
       status_request_state: ["pending", "approved", "rejected", "used"],
-      user_role: ["customer", "admin", "sales_rep"],
     },
   },
 } as const
