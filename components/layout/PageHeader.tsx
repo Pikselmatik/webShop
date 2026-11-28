@@ -3,11 +3,13 @@ import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
-import { Avatar, cn, IconButton, Text } from '@/components/ui';
+import { cn, IconButton, Text } from '@/components/ui';
 import { useCart } from '@/hooks/useCart';
 import { useColors } from '@/hooks/useColors';
 import { ROOMY_WIDTH, useAppLayout } from '@/hooks/useIsWide';
 import { useSession } from '@/hooks/useSession';
+
+import { UserMenu } from './UserMenu';
 
 export function goBack() {
   if (router.canGoBack()) router.back();
@@ -57,16 +59,12 @@ export function PageHeader({ title, subtitle, back, right, eyebrow, className }:
   // Geniş içerik alanında başlık, arama ve global işlemler tek satır; daha darda iki satır.
   const inline = wide && contentWidth >= ROOMY_WIDTH;
   const { count } = useCart();
-  const { isSignedIn, profile } = useSession();
+  const { isSignedIn } = useSession();
 
   const globals = wide ? (
     <View className="flex-row items-center gap-3">
       <CartPill />
-      {isSignedIn ? (
-        <Pressable accessibilityRole="link" accessibilityLabel="Hesabım" onPress={() => router.navigate('/account')}>
-          <Avatar name={profile?.full_name} size={48} />
-        </Pressable>
-      ) : null}
+      {isSignedIn ? <UserMenu /> : null}
     </View>
   ) : !wide && back ? (
     <IconButton

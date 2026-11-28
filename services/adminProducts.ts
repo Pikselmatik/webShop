@@ -128,3 +128,53 @@ export async function uploadProductImage(uri: string, mimeType: string | null | 
   if (error) throw toServiceError({ message: error.message || 'Görsel yüklenemedi' });
   return supabase.storage.from(PRODUCT_IMAGE_BUCKET).getPublicUrl(path).data.publicUrl;
 }
+
+// ---------------------------------------------------------------------------
+// Kategoriler (Yönetim > Kategoriler)
+// ---------------------------------------------------------------------------
+
+export const categoryFormSchema = z.object({
+  name: z.string().trim().min(2, 'Kategori adı en az 2 karakter').max(80, 'Kategori adı en fazla 80 karakter'),
+  description: z.string().trim().max(500, 'Açıklama en fazla 500 karakter').default(''),
+});
+export type CategoryFormInput = z.input<typeof categoryFormSchema>;
+
+/** Yeni kategori; adres (slug) addan üretilir, sona eklenir. */
+export async function createCategory(input: CategoryFormInput): Promise<string> {
+  const values = categoryFormSchema.parse(input);
+  const slug = slugify(values.name);
+  if (!slug) throw toServiceError({ message: 'Kategori adı harf veya rakam içermeli' });
+  const { data: last } = await supabase
+    .from('categories')
+    .select('sort_order')
+    .order('sort_order', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const { data, error } = await supabase
+    .from('categories')
+    .insert({ ...values, slug, sort_order: (last?.sort_order ?? 0) + 1 })
+    .select('id')
+    .single();
+  if (error) {
+    if (error.code === '23505') throw toServiceError({ message: 'Bu adla bir kategori zaten var' });
+    throw toServiceError(error);
+  }
+  return data.id;
+}
+
+export async function updateCategory(id: string, input: CategoryFormInput): Promise<void> {
+  const values = categoryFormSchema.parse(input);
+  const { error } = await supabase.from('categories').update(values).eq('id', id);
+  if (error) throw toServiceError(error);
+}
+
+/** Ürünü olan kategori silinmez (sipariş geçmişi ürünlere bağlı); önce ürünler taşınmalı. */
+export async function deleteCategory(id: string): Promise<void> {
+  const { error } = await supabase.from('categories').delete().eq('id', id);
+  if (error) {
+    if (error.code === '23503') {
+      throw toServiceError({ message: 'Bu kategoride ürün var; silmeden önce ürünleri başka kategoriye taşıyın' });
+    }
+    throw toServiceError(error);
+  }
+}

@@ -7,7 +7,7 @@ export type MockResult = { data: unknown; error: unknown; count?: number | null 
 export function createQueryMock(result: MockResult) {
   const calls: [string, unknown[]][] = [];
   const builder: Record<string, unknown> = {};
-  const methods = ['select', 'insert', 'update', 'upsert', 'delete', 'eq', 'in', 'or', 'order', 'range', 'limit'];
+  const methods = ['select', 'insert', 'update', 'upsert', 'delete', 'eq', 'neq', 'in', 'or', 'order', 'range', 'limit'];
   for (const m of methods) {
     builder[m] = (...args: unknown[]) => {
       calls.push([m, args]);

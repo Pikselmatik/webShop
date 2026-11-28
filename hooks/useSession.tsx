@@ -1,4 +1,5 @@
 import type { Session } from '@supabase/supabase-js';
+import { router } from 'expo-router';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import * as auth from '@/services/auth';
@@ -79,6 +80,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setSession(null);
     setProfile(null);
     setPermissions([]);
+    // Bulunulan sayfa (Siparişlerim, Yönetim...) oturumsuz anlamsız; doğrudan ana sayfaya dön.
+    router.replace('/');
   }, []);
 
   const value = useMemo<SessionContextValue>(

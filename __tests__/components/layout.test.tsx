@@ -30,25 +30,41 @@ describe('menü', () => {
     expect(activeNavKey('/orders/abc')).toBe('orders');
     expect(activeNavKey('/auth/login')).toBe('account');
     expect(activeNavKey('/admin')).toBe('admin');
-    expect(activeNavKey('/admin/products/new')).toBe('admin');
     expect(activeNavKey('/approvals')).toBe('approvals');
+    expect(activeNavKey('/manage/customers')).toBe('customers');
+    expect(activeNavKey('/admin/members/u1')).toBe('customers');
+    expect(activeNavKey('/manage/orders')).toBe('allOrders');
+    expect(activeNavKey('/manage/products')).toBe('products');
+    expect(activeNavKey('/admin/products/new')).toBe('products');
+    expect(activeNavKey('/manage/categories')).toBe('manageCategories');
+    expect(activeNavKey('/manage/data')).toBe('admin');
   });
 
-  it('menü öğelerini izinlere göre gösterir', () => {
+  it('menü öğelerini izinlere göre gösterir; Hesabım ve Sepet sol menüde yok', () => {
     const keys = (isSignedIn: boolean, perms: string[]) =>
       visibleNavItems({ isSignedIn, can: (p) => perms.includes(p) }).map((i) => i.key);
-    expect(keys(false, [])).toEqual(['home', 'categories', 'cart', 'account']);
-    expect(keys(true, ['prices.view', 'orders.place_own'])).toEqual(['home', 'categories', 'cart', 'orders', 'account']);
+    expect(keys(false, [])).toEqual(['home', 'categories']);
+    expect(keys(true, ['prices.view', 'orders.place_own'])).toEqual(['home', 'categories', 'orders']);
     expect(keys(true, ['orders.update_status'])).toContain('approvals');
     expect(keys(true, ['orders.update_status'])).not.toContain('admin');
-    expect(keys(true, ['catalog.manage'])).toContain('admin');
-    expect(keys(true, ['catalog.manage'])).not.toContain('approvals');
-    expect(visibleNavItems({ isSignedIn: true, can: () => true, isAdmin: true }).map((i) => i.key)).not.toContain('approvals');
+    expect(keys(true, ['catalog.manage'])).toEqual(['home', 'categories', 'orders', 'products', 'manageCategories']);
+    expect(keys(true, ['members.approve'])).toContain('customers');
+    expect(keys(true, ['members.approve'])).not.toContain('admin');
+    const admin = visibleNavItems({ isSignedIn: true, can: () => true, isAdmin: true });
+    expect(admin.map((i) => i.key)).toEqual(['home', 'categories', 'customers', 'allOrders', 'products', 'manageCategories', 'admin']);
+    expect(admin.filter((i) => i.section === 'manage').map((i) => i.label)).toEqual([
+      'Müşteriler',
+      'Siparişler',
+      'Ürünler',
+      'Kategoriler',
+      'Panel ve personel',
+    ]);
   });
 
   it('yönetim alanına herhangi bir yönetim izniyle girilir', () => {
     expect(canSeeAdminArea((p) => p === 'members.approve')).toBe(true);
     expect(canSeeAdminArea((p) => p === 'prices.view')).toBe(false);
+    expect(canSeeAdminArea(() => false, true)).toBe(true);
   });
 });
 

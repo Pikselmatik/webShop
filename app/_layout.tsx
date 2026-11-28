@@ -70,6 +70,11 @@ function RootNavigation() {
                 <Stack.Screen name="orders/[id]" options={{ title: 'Sipariş detayı' }} />
                 <Stack.Screen name="admin/products/[id]" options={{ title: 'Ürün' }} />
                 <Stack.Screen name="admin/members/[id]" options={{ title: 'Kullanıcı' }} />
+                <Stack.Screen name="manage/customers" options={{ title: 'Müşteriler' }} />
+                <Stack.Screen name="manage/orders" options={{ title: 'Siparişler' }} />
+                <Stack.Screen name="manage/products" options={{ title: 'Ürünler' }} />
+                <Stack.Screen name="manage/categories" options={{ title: 'Kategoriler' }} />
+                <Stack.Screen name="manage/data" options={{ title: 'Excel ile aktarım' }} />
               </Stack>
             </AppShell>
           </ThemeProvider>

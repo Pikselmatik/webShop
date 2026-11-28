@@ -10,7 +10,6 @@ import { useAsync } from '@/hooks/useAsync';
 import { useNotifications } from '@/hooks/useNotifications';
 import { listRoles } from '@/services/roles';
 import { useCatalogVersion } from '@/hooks/useDataVersion';
-import { useCart } from '@/hooks/useCart';
 import { useColors } from '@/hooks/useColors';
 import { useSession } from '@/hooks/useSession';
 import { listPopularCategories } from '@/services/catalog';
@@ -104,7 +103,6 @@ function NavRow({ item, active, badge, compact }: { item: NavItem; active: boole
 export function Sidebar({ compact, width }: { compact: boolean; width: number }) {
   const pathname = usePathname();
   const active = activeNavKey(pathname);
-  const { count } = useCart();
   const { isSignedIn, isAdmin, isSalesRep, profile, isApproved, signOut, can } = useSession();
   const notes = useNotifications();
   const roles = useAsync(() => (isSignedIn ? listRoles() : Promise.resolve([])), [isSignedIn]);
@@ -117,15 +115,13 @@ export function Sidebar({ compact, width }: { compact: boolean; width: number })
     [catalogVersion],
   );
   const items = visibleNavItems({ isSignedIn, can, isAdmin });
+  const badges: Partial<Record<NavItem['key'], number>> = {
+    approvals: notes.pending_orders,
+    customers: notes.pending_members,
+    allOrders: notes.pending_status_requests,
+  };
   const badgeFor = (key: NavItem['key']) => {
-    const n =
-      key === 'cart'
-        ? count
-        : key === 'approvals'
-          ? notes.pending_orders
-          : key === 'admin'
-            ? notes.pending_members + notes.pending_status_requests
-            : 0;
+    const n = badges[key] ?? 0;
     return n > 0 ? n : undefined;
   };
 
@@ -137,16 +133,27 @@ export function Sidebar({ compact, width }: { compact: boolean; width: number })
         </View>
 
         <View className={compact ? 'gap-3' : 'gap-1'}>
-          {items.map((item) => (
-            <NavRow
-              key={item.key}
-              item={item}
-              compact={compact}
-              active={active === item.key}
-              badge={badgeFor(item.key)}
-            />
-          ))}
+          {items
+            .filter((i) => i.section === 'shop')
+            .map((item) => (
+              <NavRow key={item.key} item={item} compact={compact} active={active === item.key} badge={badgeFor(item.key)} />
+            ))}
         </View>
+
+        {items.some((i) => i.section === 'manage') ? (
+          <View className={cn('border-t border-outline-variant', compact ? 'mt-4 gap-3 pt-4' : 'mt-6 gap-1 pt-5')}>
+            {compact ? null : (
+              <Text variant="label-medium" className="mb-1 px-4 text-on-surface-variant">
+                Yönetim
+              </Text>
+            )}
+            {items
+              .filter((i) => i.section === 'manage')
+              .map((item) => (
+                <NavRow key={item.key} item={item} compact={compact} active={active === item.key} badge={badgeFor(item.key)} />
+              ))}
+          </View>
+        ) : null}
 
         {!compact && categories.data?.length ? (
           <View className="mt-8 gap-1 border-t border-outline-variant pt-6">

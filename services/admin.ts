@@ -44,6 +44,8 @@ export type MemberQuery = {
   status?: ApprovalStatus;
   /** Yalnız bu temsilciye atanmış müşteriler */
   salesRepId?: string;
+  /** Yalnız personel (müşteri dışı roller) */
+  staffOnly?: boolean;
   search?: string;
   page?: number;
   pageSize?: number;
@@ -54,6 +56,7 @@ export async function listMembers({
   role,
   status,
   salesRepId,
+  staffOnly,
   search,
   page = 0,
   pageSize = 20,
@@ -65,6 +68,7 @@ export async function listMembers({
     .order('created_at', { ascending: false })
     .range(from, to);
   if (role) query = query.eq('role', role);
+  if (staffOnly) query = query.neq('role', 'customer');
   if (status) query = query.eq('approval_status', status);
   if (salesRepId) query = query.eq('sales_rep_id', salesRepId);
   const term = search ? sanitizeSearch(search) : '';

@@ -36,7 +36,7 @@ export default function TabsLayout() {
   const { count } = useCart();
   const { can, isSignedIn, isAdmin } = useSession();
   const notes = useNotifications();
-  const adminArea = isSignedIn && canSeeAdminArea(can);
+  const adminArea = isSignedIn && canSeeAdminArea(can, isAdmin);
   const approver = isSignedIn && !isAdmin && can('orders.update_status');
 
   return (

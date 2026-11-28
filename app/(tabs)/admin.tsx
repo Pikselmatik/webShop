@@ -1,69 +1,116 @@
-import { Redirect } from 'expo-router';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { Redirect, router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { AdminCategories, AdminMembers, AdminOrders, AdminOverview, AdminProducts, AdminRoles } from '@/components/admin';
-import { canSeeAdminArea, PageHeader } from '@/components/layout';
-import { Chip, ChipRow, Loading, Screen, Text } from '@/components/ui';
+import { AdminMembers, AdminOverview, AdminRoles } from '@/components/admin';
+import {
+  canManageCatalog,
+  canManageCustomers,
+  canManageOrders,
+  canSeeAdminArea,
+  canSeeAdminPanel,
+  PageHeader,
+} from '@/components/layout';
+import { Chip, ChipRow, Loading, PressableCard, Screen, Text } from '@/components/ui';
+import { useColors } from '@/hooks/useColors';
+import { useIsWide } from '@/hooks/useIsWide';
 import { useNotifications } from '@/hooks/useNotifications';
 import { useSession } from '@/hooks/useSession';
 
-type Tab = 'overview' | 'members' | 'orders' | 'products' | 'categories' | 'roles';
-type TabIcon = 'insights' | 'group' | 'receipt-long' | 'inventory-2' | 'grid-view' | 'admin-panel-settings';
+type Tab = 'overview' | 'staff' | 'roles';
+type TabIcon = 'insights' | 'badge' | 'admin-panel-settings';
+type Can = (p: string) => boolean;
 
 /** Her sekme ancak ilgili izinle görünür; "Roller ve izinler" yalnız yöneticide. */
-export const ADMIN_TABS: { key: Tab; label: string; icon: TabIcon; visible: (can: (p: string) => boolean, isAdmin: boolean) => boolean }[] = [
+export const ADMIN_TABS: { key: Tab; label: string; icon: TabIcon; visible: (can: Can, isAdmin: boolean) => boolean }[] = [
   { key: 'overview', label: 'Genel bakış', icon: 'insights', visible: (can) => can('reports.view') },
-  { key: 'members', label: 'Üyeler', icon: 'group', visible: (can) => can('members.view') || can('members.approve') || can('members.manage') },
-  { key: 'orders', label: 'Siparişler', icon: 'receipt-long', visible: (can) => can('orders.view_all') || can('orders.approve_status_changes') },
-  { key: 'products', label: 'Ürünler', icon: 'inventory-2', visible: (can) => can('catalog.manage') },
-  { key: 'categories', label: 'Kategoriler', icon: 'grid-view', visible: (can) => can('catalog.manage') },
+  { key: 'staff', label: 'Personel', icon: 'badge', visible: (can) => can('members.view') || can('members.manage') },
   { key: 'roles', label: 'Roller ve izinler', icon: 'admin-panel-settings', visible: (_can, isAdmin) => isAdmin },
 ];
 
+type Shortcut = {
+  href: Href;
+  label: string;
+  icon: 'storefront' | 'receipt-long' | 'inventory-2' | 'category' | 'table-view';
+  visible: (can: Can, isAdmin: boolean) => boolean;
+  badge?: 'pending_members' | 'pending_status_requests';
+};
+
+/** Dar ekranda sol menü yok: yönetim sayfalarına buradan gidilir. */
+const SHORTCUTS: Shortcut[] = [
+  { href: '/manage/customers', label: 'Müşteriler', icon: 'storefront', visible: canManageCustomers, badge: 'pending_members' },
+  { href: '/manage/orders', label: 'Siparişler', icon: 'receipt-long', visible: canManageOrders, badge: 'pending_status_requests' },
+  { href: '/manage/products', label: 'Ürünler', icon: 'inventory-2', visible: canManageCatalog },
+  { href: '/manage/categories', label: 'Kategoriler', icon: 'category', visible: canManageCatalog },
+  { href: '/manage/data', label: 'Excel ile aktarım', icon: 'table-view', visible: (can) => canManageCatalog(can) || can('members.manage') },
+];
+
 export default function AdminScreen() {
+  const c = useColors();
+  const wide = useIsWide();
   const { loading, profile, can, isAdmin } = useSession();
   const notes = useNotifications();
-  const tabs = ADMIN_TABS.filter((t) => t.visible(can, isAdmin));
+  const tabs = canSeeAdminPanel(can, isAdmin) ? ADMIN_TABS.filter((t) => t.visible(can, isAdmin)) : [];
+  const shortcuts = wide ? [] : SHORTCUTS.filter((s) => s.visible(can, isAdmin));
   const [picked, setTab] = useState<Tab | null>(null);
   const tab = picked && tabs.some((t) => t.key === picked) ? picked : tabs[0]?.key;
 
   // Profil ilk kez yüklenirken bekle; sonraki yenilemelerde sekme durumu kaybolmasın.
   if (loading && !profile) return <Loading />;
-  if (!canSeeAdminArea(can) || !tab) return <Redirect href="/" />;
-
-  const badge = (key: Tab) => (key === 'members' ? notes.pending_members : key === 'orders' ? notes.pending_status_requests : 0);
+  if (!canSeeAdminArea(can, isAdmin) || (!tab && shortcuts.length === 0)) return <Redirect href="/" />;
 
   return (
     <Screen>
-      <PageHeader title="Yönetim" subtitle="Satışlar, üyeler, siparişler, ürünler, roller" />
-      <ChipRow className="mb-6">
-        {tabs.map((t) => (
-          <View key={t.key}>
-            <Chip label={t.label} icon={t.icon} selected={tab === t.key} onPress={() => setTab(t.key)} />
-            {badge(t.key) > 0 ? (
-              <View className="absolute -right-1 -top-1 h-5 min-w-5 items-center justify-center rounded-full bg-tertiary px-1" pointerEvents="none">
-                <Text variant="label-small" className="text-on-tertiary">
-                  {badge(t.key)}
+      <PageHeader title="Yönetim" subtitle="Genel bakış, personel, roller ve izinler" />
+      {shortcuts.length ? (
+        <View className="mb-6 flex-row flex-wrap gap-3">
+          {shortcuts.map((s) => {
+            const n = s.badge ? notes[s.badge] : 0;
+            return (
+              <PressableCard
+                key={s.label}
+                variant="filled"
+                accessibilityLabel={s.label}
+                onPress={() => router.push(s.href)}
+                className="min-h-12 min-w-40 flex-1 flex-row items-center gap-3 p-4"
+              >
+                <MaterialIcons name={s.icon} size={22} color={c['on-surface']} />
+                <Text variant="title-small" className="flex-1">
+                  {s.label}
                 </Text>
-              </View>
-            ) : null}
-          </View>
-        ))}
-      </ChipRow>
-      {tab === 'overview' ? (
-        <AdminOverview onOpen={setTab} />
-      ) : tab === 'members' ? (
-        <AdminMembers />
-      ) : tab === 'orders' ? (
-        <AdminOrders />
-      ) : tab === 'products' ? (
-        <AdminProducts />
-      ) : tab === 'categories' ? (
-        <AdminCategories />
-      ) : (
-        <AdminRoles />
-      )}
+                {n > 0 ? (
+                  <View className="h-6 min-w-6 items-center justify-center rounded-full bg-tertiary px-1.5">
+                    <Text variant="label-small" className="text-on-tertiary">
+                      {n}
+                    </Text>
+                  </View>
+                ) : null}
+              </PressableCard>
+            );
+          })}
+        </View>
+      ) : null}
+      {tab ? (
+        <>
+          <ChipRow className="mb-6">
+            {tabs.map((t) => (
+              <Chip key={t.key} label={t.label} icon={t.icon} selected={tab === t.key} onPress={() => setTab(t.key)} />
+            ))}
+          </ChipRow>
+          {tab === 'overview' ? (
+            <AdminOverview
+              onOpen={(target) =>
+                router.push(target === 'members' ? '/manage/customers' : target === 'orders' ? '/manage/orders' : '/manage/products')
+              }
+            />
+          ) : tab === 'staff' ? (
+            <AdminMembers mode="staff" />
+          ) : (
+            <AdminRoles />
+          )}
+        </>
+      ) : null}
     </Screen>
   );
 }
