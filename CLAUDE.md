@@ -17,22 +17,33 @@ Bu proje; iOS, Android ve Web platformlarında tek kod tabanıyla çalışan, Ex
 # Mimari ve Dizin Yapısı
 - `app/`: Expo Router dosya tabanlı yönlendirme (hem mobil hem web URL rotaları)
 - `components/ui/`: Material Design 3 standartlarında NativeWind ile stillendirilmiş ortak bileşenler (Button, Card, TextInput, Dialog, FAB vb.)
-- `components/features/`: İş mantığına bağlı özellik bileşenleri
+- `components/features/`: İş mantığına bağlı özellik bileşenleri (ürün kartı, `HeroBento` tanıtım alanı, `PromoTile` pastel kutular)
+- `components/layout/`: Uygulama çerçevesi: `AppShell` (geniş ekranda gri tuval + beyaz panel), `Sidebar` (sol menü), `PageHeader` (sayfa başlığı + sepet hapı + avatar)
 - `hooks/`: Özel React hook'ları, oturum yönetimi, yetki kontrolü ve veri çekme mantığı
 - `services/`: Supabase istemcisi (`supabase.ts`) ve veritabanı sorgu servisleri
 - `services/billing/`: İleride eklenecek ödeme/abonelik sağlayıcısı için soyutlanmış arayüzler (şimdilik ücretsiz/varsayılan plan döner)
 - `supabase/migrations/`: Veritabanı şema değişiklikleri ve RLS (Row Level Security) politikaları
 - `supabase/functions/`: Karmaşık iş mantığı ve üçüncü parti API entegrasyonları (TypeScript)
 - `types/`: Otomatik üretilen veritabanı tipleri (`database.types.ts`) ve uygulama arayüzleri
-- `constants/theme.ts`: Material Design 3 renk token'ları (`primary`, `surface`, `onSurface`, `outline`), elevation ve tipografi ölçekleri
+- `constants/theme.ts`: Renk token'ları (M3 rol adları + `promo-*` pastel tonlar), font aileleri ve tipografi ölçeği. `global.css` bu dosyayla birebir eşleşmeli (test kontrol eder)
 - `__tests__/`: Birim ve bileşen test dosyaları
 
 # UI ve Tasarım Sistemi (NativeWind + Material Design 3)
+Görsel dil: sade, ferah, "bento" düzenli modern e-ticaret. Açık gri tuval üzerinde beyaz yüzeyler, büyük yuvarlatılmış köşeler, hap biçimli butonlar, pastel kampanya / kategori kutuları, canlı mavi tek vurgu rengi.
 - Stil tanımlamalarında `StyleSheet.create` yerine NativeWind `className` prop'unu kullan.
-- Material Design 3 görsel diline sadık kal: belirgin yüzey katmanları (surface elevation), yuvarlatılmış köşeler (`rounded-xl`, `rounded-2xl`), yüzen eylem butonları (FAB) ve dokunma geri bildirimleri (ripple / active state).
-- Renkleri sabit hex kodları olarak yazma; `tailwind.config.js` içinde tanımlı Material renk token'larını (`bg-primary`, `text-on-surface`, `border-outline`) kullan ve açık/koyu tema (light/dark mode) desteğini koru.
-- Web görünümünde masaüstü tarayıcı genişliklerini hesaba kat; dar mobil ekranlarda alt gezinme çubuğu (Bottom Navigation), geniş web ekranlarında yan gezinme rayı (Navigation Rail / Drawer) ve `max-w-5xl mx-auto` ortalama kullan.
+- Renkleri sabit hex kodları olarak yazma; token'ları kullan (`bg-primary`, `text-on-surface`, `bg-promo-mint`). Açık/koyu tema desteğini koru. Yeni renk gerekiyorsa önce `constants/theme.ts` ve `global.css`'e ekle.
+  - Seçili durumlar (filtre çipi, "koyu" buton) `bg-inverse-surface` + `text-inverse-on-surface`; ana eylem `bg-primary`.
+  - Pastel kutuların üzerindeki yazı `text-on-promo`.
+- Yazı tipi Plus Jakarta Sans. Metin için her zaman `components/ui/Text` kullan (`variant` + gerekirse `weight`); kalınlığı `font-bold`/`fontWeight` ile verme, `Text` doğru font dosyasını seçer (aksi hâlde web'de sahte kalınlık oluşur).
+- Köşeler: kartlar `rounded-3xl`, büyük görseller `rounded-[32px]`, buton / çip / arama kutusu `rounded-full`. Kenarlık yerine çoğunlukla yüzey tonu (`bg-surface-container-low`) kullan.
+- Düzen (`hooks/useIsWide.ts`):
+  - < 768px (telefon): tam ekran, alt gezinme çubuğu.
+  - ≥ 768px (iPad dikey dahil): `AppShell` ile sol menü; 1100px altında yalnız ikonlu ray, üstünde yazılı tam menü. Alt gezinme çubuğu gizlenir.
+  - İçerik alanı ≥ 960px (`ROOMY_WIDTH`): başlık çubuğu ve tanıtım kutuları tek satır; daha darda iki satıra iner.
+  - Sayfa içeriği `Screen` ile `max-w-6xl mx-auto`; her sayfanın başında `PageHeader` (detay sayfalarında `back`).
+- Yeni ekranlarda mevcut bileşenleri kullan: `Button` (filled/dark/tonal/outlined/text), `Chip`, `Pill`, `SearchField`, `TextField` (gri kart içinde `onFilled`), `Card` / `PromoTile`, `IconButton` (rozetli), `Avatar`, `Banner`.
 - Dokunma hedeflerini (buton, ikon) hem mobil dokunmatik ekranlar hem de web fare imleci için en az `48x48dp` (`min-h-12 min-w-12`) boyutunda tut.
+- Tanıtım alanlarında uydurma kampanya / indirim / rakam gösterme; içerik gerçek katalog verisinden gelmeli.
 
 # Çok Platformlu (iOS, Android & Web) Geliştirme Kuralları
 - Standart HTML etiketleri (`<div>`, `<span>`, `<p>`) kullanma; her zaman React Native bileşenlerini (`<View>`, `<Text>`, `<Pressable>`) tercih et.
