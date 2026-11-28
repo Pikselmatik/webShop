@@ -5,15 +5,15 @@ import { View } from 'react-native';
 import { PressableCard, Text } from '@/components/ui';
 import type { ProductWithCategory } from '@/services/catalog';
 
-import { PriceTag } from './PriceTag';
+import { PriceTag, type PriceAccess } from './PriceTag';
 
 export type ProductCardProps = {
   product: ProductWithCategory;
-  isSignedIn: boolean;
+  access: PriceAccess;
   price?: { price: number; currency: string };
 };
 
-export function ProductCard({ product, isSignedIn, price }: ProductCardProps) {
+export function ProductCard({ product, access, price }: ProductCardProps) {
   return (
     <PressableCard
       accessibilityRole="link"
@@ -37,7 +37,7 @@ export function ProductCard({ product, isSignedIn, price }: ProductCardProps) {
         <Text variant="title-small" numberOfLines={2} className="min-h-10">
           {product.name}
         </Text>
-        <PriceTag isSignedIn={isSignedIn} price={price} unit={product.unit} />
+        <PriceTag access={access} price={price} unit={product.unit} />
       </View>
     </PressableCard>
   );

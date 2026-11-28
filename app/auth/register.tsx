@@ -36,8 +36,11 @@ export default function RegisterScreen() {
     setLoading(true);
     try {
       const { session } = await signUp(values);
-      if (session) router.replace('/');
-      else setInfo('Kaydınız alındı. Hesabınızı etkinleştirmek için e-postanıza gelen bağlantıya tıklayın.');
+      if (session) router.replace('/account');
+      else
+        setInfo(
+          'Kaydınız alındı. E-postanıza gelen bağlantıyla adresinizi doğrulayın. Üyeliğiniz yönetici onayından sonra fiyatları görüp sipariş verebilirsiniz.',
+        );
     } catch (e) {
       setFormError(e instanceof Error ? e.message : 'Kayıt yapılamadı');
     } finally {

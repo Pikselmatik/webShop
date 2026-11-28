@@ -7,13 +7,15 @@ import { CategoryChips, ProductGrid } from '@/components/features';
 import { Banner, Fab, Text, TextField } from '@/components/ui';
 import { useCart } from '@/hooks/useCart';
 import { useProductList } from '@/hooks/useProductList';
+import { usePriceAccess } from '@/hooks/usePriceAccess';
 import { usePrices } from '@/hooks/usePrices';
 import { useSession } from '@/hooks/useSession';
 import { useAsync } from '@/hooks/useAsync';
 import { listCategories } from '@/services/catalog';
 
 export default function StoreScreen() {
-  const { isSignedIn } = useSession();
+  const { isSignedIn, isApproved } = useSession();
+  const access = usePriceAccess();
   const { count } = useCart();
   const [search, setSearch] = useState('');
   const [debounced, setDebounced] = useState('');
@@ -34,7 +36,7 @@ export default function StoreScreen() {
       <ProductGrid
         products={list.products}
         prices={prices}
-        isSignedIn={isSignedIn}
+        access={access}
         loading={list.loading}
         hasMore={list.hasMore}
         onLoadMore={list.loadMore}
@@ -46,6 +48,8 @@ export default function StoreScreen() {
             </Text>
             {!isSignedIn ? (
               <Banner message="Fiyatları görmek ve sipariş vermek için giriş yapın veya kayıt olun." />
+            ) : !isApproved ? (
+              <Banner message="Üyeliğiniz yönetici onayı bekliyor. Onaylandığında fiyatları görüp sipariş verebilirsiniz." />
             ) : null}
             {list.error ? <Banner tone="error" message={list.error.message} /> : null}
             <TextField

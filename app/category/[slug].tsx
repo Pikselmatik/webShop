@@ -7,30 +7,28 @@ import { Banner, EmptyState, Loading, Text } from '@/components/ui';
 import { useAsync } from '@/hooks/useAsync';
 import { usePrices } from '@/hooks/usePrices';
 import { useProductList } from '@/hooks/useProductList';
-import { useSession } from '@/hooks/useSession';
+import { usePriceAccess } from '@/hooks/usePriceAccess';
 import { getCategoryBySlug } from '@/services/catalog';
 
 export default function CategoryScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
-  const { isSignedIn } = useSession();
   const category = useAsync(() => getCategoryBySlug(slug), [slug]);
 
   if (category.loading) return <Loading />;
   if (!category.data) return <EmptyState icon="category" title="Kategori bulunamadı" />;
-  return <CategoryProducts categoryId={category.data.id} name={category.data.name} description={category.data.description} isSignedIn={isSignedIn} />;
+  return <CategoryProducts categoryId={category.data.id} name={category.data.name} description={category.data.description} />;
 }
 
 function CategoryProducts({
   categoryId,
   name,
   description,
-  isSignedIn,
 }: {
   categoryId: string;
   name: string;
   description: string;
-  isSignedIn: boolean;
 }) {
+  const access = usePriceAccess();
   const list = useProductList({ categoryId });
   const ids = useMemo(() => list.products.map((p) => p.id), [list.products]);
   const { prices } = usePrices(ids);
@@ -40,7 +38,7 @@ function CategoryProducts({
       <ProductGrid
         products={list.products}
         prices={prices}
-        isSignedIn={isSignedIn}
+        access={access}
         loading={list.loading}
         hasMore={list.hasMore}
         onLoadMore={list.loadMore}

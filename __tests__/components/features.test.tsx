@@ -7,7 +7,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import type React from 'react';
 
-import { columnsForWidth, PriceTag, ProductCard, ProfileForm, QuantityStepper } from '@/components/features';
+import { columnsForWidth, PriceTag, priceAccess, ProductCard, ProfileForm, QuantityStepper } from '@/components/features';
 
 const product = {
   id: 'p1',
@@ -27,20 +27,32 @@ const product = {
 
 describe('PriceTag', () => {
   it('üye olmayan kullanıcıya fiyat yerine giriş çağrısı gösterir', async () => {
-    await render(<PriceTag isSignedIn={false} price={{ price: 349, currency: 'TRY' }} />);
+    await render(<PriceTag access="anon" price={{ price: 349, currency: 'TRY' }} />);
     expect(screen.getByText('Fiyatı görmek için giriş yapın')).toBeTruthy();
     expect(screen.queryByText(/349/)).toBeNull();
   });
 
-  it('üye kullanıcıya fiyatı gösterir', async () => {
-    await render(<PriceTag isSignedIn price={{ price: 349, currency: 'TRY' }} unit="kutu" />);
+  it('onay bekleyen üyeye fiyat göstermez', async () => {
+    await render(<PriceTag access="pending" price={{ price: 349, currency: 'TRY' }} />);
+    expect(screen.getByText('Fiyatlar üyelik onayından sonra görünür')).toBeTruthy();
+    expect(screen.queryByText(/349/)).toBeNull();
+  });
+
+  it('erişim durumunu doğru hesaplar', () => {
+    expect(priceAccess(false, false)).toBe('anon');
+    expect(priceAccess(true, false)).toBe('pending');
+    expect(priceAccess(true, true)).toBe('approved');
+  });
+
+  it('onaylı üyeye fiyatı gösterir', async () => {
+    await render(<PriceTag access="approved" price={{ price: 349, currency: 'TRY' }} unit="kutu" />);
     expect(screen.getByText(/349,00/)).toBeTruthy();
   });
 });
 
 describe('ProductCard', () => {
   it('ürün detayına yönlendirir', async () => {
-    await render(<ProductCard product={product} isSignedIn={false} />);
+    await render(<ProductCard product={product} access="anon" />);
     expect(screen.getByText('Kırtasiye')).toBeTruthy();
     await fireEvent.press(screen.getByRole('link', { name: 'Tükenmez Kalem' }));
     expect(router.push).toHaveBeenCalledWith('/product/tukenmez-kalem-krt-001');

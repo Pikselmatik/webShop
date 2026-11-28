@@ -7,6 +7,7 @@ import { PriceTag, QuantityStepper } from '@/components/features';
 import { Banner, Button, Card, EmptyState, IconButton, Screen, Text, TextField } from '@/components/ui';
 import { cartTotal } from '@/hooks/cartReducer';
 import { useCart } from '@/hooks/useCart';
+import { usePriceAccess } from '@/hooks/usePriceAccess';
 import { usePrices } from '@/hooks/usePrices';
 import { useSession } from '@/hooks/useSession';
 import { formatPrice } from '@/services/format';
@@ -14,7 +15,8 @@ import { placeOrder } from '@/services/orders';
 
 export default function CartScreen() {
   const { items, setQuantity, remove, clear } = useCart();
-  const { isSignedIn, profileComplete } = useSession();
+  const { isSignedIn, isApproved, profileComplete } = useSession();
+  const access = usePriceAccess();
   const ids = useMemo(() => items.map((i) => i.productId), [items]);
   const { prices } = usePrices(ids);
   const [note, setNote] = useState('');
@@ -69,7 +71,7 @@ export default function CartScreen() {
               <Text variant="title-small" numberOfLines={2} onPress={() => router.push(`/product/${item.slug}`)}>
                 {item.name}
               </Text>
-              <PriceTag isSignedIn={isSignedIn} price={prices[item.productId]} unit={item.unit} />
+              <PriceTag access={access} price={prices[item.productId]} unit={item.unit} />
               <QuantityStepper value={item.quantity} onChange={(q) => setQuantity(item.productId, q)} />
             </View>
             <IconButton icon="delete-outline" accessibilityLabel="Sepetten çıkar" onPress={() => remove(item.productId)} />
@@ -78,7 +80,9 @@ export default function CartScreen() {
       </View>
 
       <Card variant="filled" className="mt-4 gap-3 p-4">
-        {isSignedIn ? (
+        {isSignedIn && !isApproved ? (
+          <Banner message="Üyeliğiniz yönetici onayı bekliyor. Onaylandığında sepetinizdeki ürünlerle sipariş verebilirsiniz." />
+        ) : isSignedIn ? (
           <>
             <View className="flex-row items-center justify-between">
               <Text variant="title-medium">Toplam</Text>

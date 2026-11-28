@@ -9,7 +9,7 @@ import { useSubscription } from '@/hooks/useSubscription';
 import { updateMyProfile } from '@/services/profile';
 
 export default function AccountScreen() {
-  const { session, profile, loading, isAdmin, profileComplete, refreshProfile, signOut } = useSession();
+  const { session, profile, loading, isAdmin, isApproved, profileComplete, refreshProfile, signOut } = useSession();
   const subscription = useSubscription();
   const [saved, setSaved] = useState(false);
 
@@ -36,6 +36,17 @@ export default function AccountScreen() {
       <Text variant="body-medium" className="mb-4 text-on-surface-variant">
         {session.user.email} · {isAdmin ? 'Yönetici' : 'Müşteri'} · Plan: {subscription.tier}
       </Text>
+      {profile && !isApproved ? (
+        <Banner
+          tone={profile.approval_status === 'rejected' ? 'error' : 'info'}
+          className="mb-3"
+          message={
+            profile.approval_status === 'rejected'
+              ? 'Üyelik başvurunuz onaylanmadı. Ayrıntı için bizimle iletişime geçin.'
+              : 'Üyeliğiniz yönetici onayı bekliyor. Onaylandığında fiyatları görüp sipariş verebilirsiniz.'
+          }
+        />
+      ) : null}
 
       <View className="gap-3">
         <Button title="Siparişlerim" icon="receipt-long" variant="tonal" onPress={() => router.push('/orders')} />

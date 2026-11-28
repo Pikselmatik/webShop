@@ -8,13 +8,15 @@ import { Banner, Button, Card, EmptyState, Loading, Screen, Text } from '@/compo
 import { useAsync } from '@/hooks/useAsync';
 import { useCart } from '@/hooks/useCart';
 import { useIsWide } from '@/hooks/useIsWide';
+import { usePriceAccess } from '@/hooks/usePriceAccess';
 import { usePrices } from '@/hooks/usePrices';
 import { useSession } from '@/hooks/useSession';
 import { getProductBySlug } from '@/services/catalog';
 
 export default function ProductScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
-  const { isSignedIn } = useSession();
+  const { isSignedIn, isApproved } = useSession();
+  const access = usePriceAccess();
   const { add } = useCart();
   const wide = useIsWide();
   const product = useAsync(() => getProductBySlug(slug), [slug]);
@@ -47,12 +49,14 @@ export default function ProductScreen() {
           <Text variant="body-small" className="text-on-surface-variant">
             Stok kodu: {p.sku} · Birim: {p.unit} · Stok: {outOfStock ? 'Tükendi' : p.stock}
           </Text>
-          <PriceTag isSignedIn={isSignedIn} price={prices[p.id]} unit={p.unit} size="large" />
+          <PriceTag access={access} price={prices[p.id]} unit={p.unit} size="large" />
           <Text variant="body-large" className="text-on-surface-variant">
             {p.description}
           </Text>
 
-          {isSignedIn ? (
+          {isSignedIn && !isApproved ? (
+            <Banner message="Üyeliğiniz yönetici onayı bekliyor. Onaylandığında sipariş verebilirsiniz." />
+          ) : isSignedIn ? (
             <View className="gap-3 pt-2">
               <QuantityStepper value={quantity} onChange={setQuantity} max={Math.max(1, p.stock)} />
               <Button

@@ -80,11 +80,11 @@ export async function getProductBySlug(slug: string): Promise<ProductWithCategor
 }
 
 /**
- * Ürün fiyatlarını getirir. Fiyat tablosu yalnızca giriş yapmış kullanıcılara açıktır
- * (RLS); anonim kullanıcı için boş sonuç döner, istek atılmaz.
+ * Ürün fiyatlarını getirir. Fiyat tablosu yalnızca yönetici onaylı müşterilere açıktır
+ * (RLS); diğer kullanıcılar için istek atılmadan boş sonuç döner.
  */
-export async function getPrices(productIds: string[], isSignedIn: boolean): Promise<PriceMap> {
-  if (!isSignedIn || productIds.length === 0) return {};
+export async function getPrices(productIds: string[], canSeePrices: boolean): Promise<PriceMap> {
+  if (!canSeePrices || productIds.length === 0) return {};
   const ids = [...new Set(productIds)].slice(0, 200);
   const { data, error } = await supabase
     .from('product_prices')

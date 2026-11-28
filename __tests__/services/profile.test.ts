@@ -3,7 +3,7 @@ import { createQueryMock } from '../helpers/supabaseMock';
 const mockFrom = jest.fn();
 jest.mock('@/services/supabase', () => ({ supabase: { from: (...a: unknown[]) => mockFrom(...a) } }));
 
-import { getMyProfile, isProfileComplete, updateMyProfile } from '@/services/profile';
+import { getMyProfile, isApprovedProfile, isProfileComplete, updateMyProfile } from '@/services/profile';
 
 beforeEach(() => mockFrom.mockReset());
 
@@ -55,5 +55,15 @@ describe('getMyProfile', () => {
   it('profili getirir', async () => {
     mockFrom.mockReturnValue(createQueryMock({ data: { id: 'u1' }, error: null }).builder);
     await expect(getMyProfile('u1')).resolves.toEqual({ id: 'u1' });
+  });
+});
+
+describe('isApprovedProfile', () => {
+  it('yalnız onaylı müşteri ve yönetici fiyat görebilir', () => {
+    expect(isApprovedProfile({ role: 'customer', approval_status: 'pending' })).toBe(false);
+    expect(isApprovedProfile({ role: 'customer', approval_status: 'rejected' })).toBe(false);
+    expect(isApprovedProfile({ role: 'customer', approval_status: 'approved' })).toBe(true);
+    expect(isApprovedProfile({ role: 'admin', approval_status: 'pending' })).toBe(true);
+    expect(isApprovedProfile(null)).toBe(false);
   });
 });

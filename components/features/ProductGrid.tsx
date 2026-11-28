@@ -4,6 +4,7 @@ import { FlatList, useWindowDimensions, View } from 'react-native';
 import { Button, EmptyState, Loading } from '@/components/ui';
 import type { PriceMap, ProductWithCategory } from '@/services/catalog';
 
+import type { PriceAccess } from './PriceTag';
 import { ProductCard } from './ProductCard';
 
 export function columnsForWidth(width: number): number {
@@ -15,14 +16,14 @@ export function columnsForWidth(width: number): number {
 export type ProductGridProps = {
   products: ProductWithCategory[];
   prices: PriceMap;
-  isSignedIn: boolean;
+  access: PriceAccess;
   loading: boolean;
   hasMore: boolean;
   onLoadMore: () => void;
   header?: ReactElement;
 };
 
-export function ProductGrid({ products, prices, isSignedIn, loading, hasMore, onLoadMore, header }: ProductGridProps) {
+export function ProductGrid({ products, prices, access, loading, hasMore, onLoadMore, header }: ProductGridProps) {
   const { width } = useWindowDimensions();
   const columns = columnsForWidth(Math.min(width, 1024));
   return (
@@ -36,7 +37,7 @@ export function ProductGrid({ products, prices, isSignedIn, loading, hasMore, on
       columnWrapperClassName="gap-3"
       renderItem={({ item }) => (
         <View style={{ flex: 1 / columns }}>
-          <ProductCard product={item} isSignedIn={isSignedIn} price={prices[item.id]} />
+          <ProductCard product={item} access={access} price={prices[item.id]} />
         </View>
       )}
       ListEmptyComponent={loading ? undefined : <EmptyState icon="search-off" title="Ürün bulunamadı" />}

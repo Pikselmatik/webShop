@@ -3,10 +3,10 @@ import { getPrices, type PriceMap } from '@/services/catalog';
 import { useAsync } from './useAsync';
 import { useSession } from './useSession';
 
-/** Giriş yapmış kullanıcı için verilen ürünlerin fiyatlarını getirir; anonimde boş döner. */
+/** Onaylı müşteri için ürün fiyatlarını getirir; anonim veya onay bekleyen kullanıcıda istek atmaz. */
 export function usePrices(productIds: string[]): { prices: PriceMap; loading: boolean } {
-  const { isSignedIn } = useSession();
+  const { isApproved } = useSession();
   const key = productIds.join(',');
-  const { data, loading } = useAsync(() => getPrices(productIds, isSignedIn), [key, isSignedIn]);
+  const { data, loading } = useAsync(() => getPrices(productIds, isApproved), [key, isApproved]);
   return { prices: data ?? {}, loading };
 }

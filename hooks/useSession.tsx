@@ -2,7 +2,7 @@ import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import * as auth from '@/services/auth';
-import { getMyProfile, isProfileComplete, type Profile } from '@/services/profile';
+import { getMyProfile, isApprovedProfile, isProfileComplete, type Profile } from '@/services/profile';
 
 type SessionContextValue = {
   session: Session | null;
@@ -11,6 +11,9 @@ type SessionContextValue = {
   /** Oturum ve (varsa) profil yüklenene kadar true */
   isSignedIn: boolean;
   isAdmin: boolean;
+  /** Yönetici onaylı müşteri (veya yönetici): fiyat görebilir ve sipariş verebilir */
+  isApproved: boolean;
+  approvalStatus: Profile['approval_status'] | null;
   profileComplete: boolean;
   refreshProfile: () => Promise<void>;
   signOut: () => Promise<void>;
@@ -75,6 +78,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       loading: loading || profileLoading,
       isSignedIn: session !== null,
       isAdmin: profile?.role === 'admin',
+      isApproved: isApprovedProfile(profile),
+      approvalStatus: profile?.approval_status ?? null,
       profileComplete: isProfileComplete(profile),
       refreshProfile,
       signOut,

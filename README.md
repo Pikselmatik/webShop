@@ -32,14 +32,20 @@ npx expo start            # Expo Go / development build
 
 ### Erişim kuralları (structure.md)
 
-| | Anonim ziyaretçi | Müşteri (giriş yapmış) | Yönetici |
-| --- | --- | --- | --- |
-| Kategori ve ürün bilgileri | ✓ | ✓ | ✓ (gizli ürünler dahil) |
-| Fiyatlar (`product_prices`) | ✗ (tabloya yetkisi yok) | ✓ | ✓ |
-| Sipariş verme (`place_order`) | ✗ | ✓ (zorunlu profil alanları dolu olmalı) | ✓ |
-| Siparişleri görme | ✗ | Yalnız kendi siparişleri | Tümü |
-| Ürün / fiyat / stok / sipariş durumu düzenleme | ✗ | ✗ | ✓ |
-| `role`, `plan_tier`, `subscription_status` değiştirme | ✗ | ✗ (tetikleyici engeller) | ✓ |
+Yeni üyeler kayıttan sonra **yönetici onayı bekler** (`profiles.approval_status = 'pending'`). Yönetici, Yönetim > Üyeler ekranından onaylar veya reddeder.
+
+| | Anonim ziyaretçi | Onay bekleyen üye | Onaylı müşteri | Yönetici |
+| --- | --- | --- | --- | --- |
+| Kategori ve ürün bilgileri | ✓ | ✓ | ✓ | ✓ (gizli ürünler dahil) |
+| Fiyatlar (`product_prices`) | ✗ (tabloya yetkisi yok) | ✗ (RLS) | ✓ | ✓ |
+| Sipariş verme (`place_order`) | ✗ | ✗ | ✓ (zorunlu profil alanları dolu olmalı) | ✓ |
+| Kendi profilini düzenleme | ✗ | ✓ | ✓ | ✓ |
+| Siparişleri görme | ✗ | Yalnız kendi | Yalnız kendi | Tümü |
+| Üye onaylama / reddetme (`set_customer_approval`) | ✗ | ✗ | ✗ | ✓ |
+| Ürün / fiyat / stok / sipariş durumu düzenleme | ✗ | ✗ | ✗ | ✓ |
+| `role`, `plan_tier`, `subscription_status`, `approval_status` değiştirme | ✗ | ✗ (tetikleyici engeller) | ✗ | ✓ |
+
+Ödeme sistemi şimdilik yok; siparişler "Onay bekliyor" durumunda oluşur.
 
 Sipariş tutarı istemciden alınmaz; `place_order` fonksiyonu fiyatı veritabanından okur ve stoğu düşer.
 

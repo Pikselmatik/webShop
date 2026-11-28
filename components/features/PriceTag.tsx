@@ -6,17 +6,25 @@ import { Text } from '@/components/ui';
 import { useColors } from '@/hooks/useColors';
 import { formatPrice } from '@/services/format';
 
+/** anon: üye değil · pending: giriş yapmış, yönetici onayı bekliyor · approved: fiyat görür */
+export type PriceAccess = 'anon' | 'pending' | 'approved';
+
+export function priceAccess(isSignedIn: boolean, isApproved: boolean): PriceAccess {
+  if (!isSignedIn) return 'anon';
+  return isApproved ? 'approved' : 'pending';
+}
+
 export type PriceTagProps = {
-  isSignedIn: boolean;
+  access: PriceAccess;
   price?: { price: number; currency: string };
   unit?: string;
   size?: 'small' | 'large';
 };
 
-/** structure.md: üye olmayanlar fiyatı göremez; yerine giriş çağrısı gösterilir. */
-export function PriceTag({ isSignedIn, price, unit, size = 'small' }: PriceTagProps) {
+/** structure.md: üye olmayanlar fiyatı göremez; yeni üyeler yönetici onayından sonra görür. */
+export function PriceTag({ access, price, unit, size = 'small' }: PriceTagProps) {
   const c = useColors();
-  if (!isSignedIn) {
+  if (access === 'anon') {
     return (
       <Link href="/auth/login" accessibilityRole="link" className="min-h-12 justify-center">
         <View className="flex-row items-center gap-1">
@@ -26,6 +34,16 @@ export function PriceTag({ isSignedIn, price, unit, size = 'small' }: PriceTagPr
           </Text>
         </View>
       </Link>
+    );
+  }
+  if (access === 'pending') {
+    return (
+      <View className="min-h-12 flex-row items-center gap-1">
+        <MaterialIcons name="hourglass-empty" size={16} color={c['on-surface-variant']} />
+        <Text variant="label-medium" className="text-on-surface-variant">
+          Fiyatlar üyelik onayından sonra görünür
+        </Text>
+      </View>
     );
   }
   if (!price) {
