@@ -117,5 +117,115 @@ do $$ begin
 end $$;
 reset role;
 
+-- 5) Satış temsilcisi: yalnız kendi müşterileri, onlar adına sipariş, durum değiştiremez
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-000000000004', 'temsilci@example.com',
+   '{"full_name":"Saha Temsilcisi","phone":"2","address":"y","country":"TR"}'),
+  ('00000000-0000-0000-0000-000000000005', 'bayi@example.com',
+   '{"full_name":"Bayi Market","phone":"3","address":"z","country":"TR"}'),
+  ('00000000-0000-0000-0000-000000000006', 'diger@example.com',
+   '{"full_name":"Diğer Müşteri","phone":"4","address":"w","country":"TR"}');
+update public.profiles set approval_status = 'approved' where id in (
+  '00000000-0000-0000-0000-000000000005', '00000000-0000-0000-0000-000000000006');
+update public.profiles set role = 'sales_rep', approval_status = 'approved' where id = '00000000-0000-0000-0000-000000000004';
+update public.profiles set sales_rep_id = '00000000-0000-0000-0000-000000000004' where id = '00000000-0000-0000-0000-000000000005';
+do $$ begin
+  begin
+    update public.profiles set sales_rep_id = '00000000-0000-0000-0000-000000000003' where id = '00000000-0000-0000-0000-000000000006';
+    raise exception 'temsilci olmayan biri atanamamalı';
+  exception when invalid_parameter_value then null; end;
+end $$;
+
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000004';
+do $$
+declare v_order uuid; v_pid uuid;
+begin
+  if (select count(*) from public.product_prices) <> 100 then raise exception 'temsilci fiyatları görmeli'; end if;
+  if (select count(*) from public.profiles) <> 2 then raise exception 'temsilci yalnız kendini ve atanmış müşterisini görmeli'; end if;
+  if exists (select 1 from public.profiles where id = '00000000-0000-0000-0000-000000000006') then
+    raise exception 'temsilci atanmamış müşteriyi görmemeli';
+  end if;
+  select id into v_pid from public.products where sku = 'KRT-001';
+  v_order := public.place_order_for_customer('00000000-0000-0000-0000-000000000005',
+    jsonb_build_array(jsonb_build_object('product_id', v_pid, 'quantity', 2)), 'Saha siparişi');
+  if (select user_id from public.orders where id = v_order) <> '00000000-0000-0000-0000-000000000005' then
+    raise exception 'sipariş müşteri adına açılmalı';
+  end if;
+  if (select created_by from public.orders where id = v_order) <> '00000000-0000-0000-0000-000000000004' then
+    raise exception 'siparişi giren temsilci kaydedilmeli';
+  end if;
+  if (select count(*) from public.order_items where order_id = v_order) <> 1 then raise exception 'temsilci kalemleri görmeli'; end if;
+  begin
+    perform public.place_order_for_customer('00000000-0000-0000-0000-000000000006',
+      jsonb_build_array(jsonb_build_object('product_id', v_pid, 'quantity', 1)));
+    raise exception 'temsilci atanmamış müşteri adına sipariş verememeli';
+  exception when insufficient_privilege then null; end;
+  begin
+    perform public.create_order_internal('00000000-0000-0000-0000-000000000006', '00000000-0000-0000-0000-000000000004',
+      jsonb_build_array(jsonb_build_object('product_id', v_pid, 'quantity', 1)), null);
+    raise exception 'iç sipariş fonksiyonu doğrudan çağrılamamalı';
+  exception when insufficient_privilege then null; end;
+  update public.orders set status = 'delivered' where id = v_order;
+  if (select status from public.orders where id = v_order) <> 'pending' then raise exception 'temsilci durum değiştirememeli'; end if;
+  -- Temsilci müşteri satırını güncelleyemez (RLS: 0 satır etkilenir)
+  update public.profiles set sales_rep_id = null, phone = '9' where id = '00000000-0000-0000-0000-000000000005';
+  if (select sales_rep_id from public.profiles where id = '00000000-0000-0000-0000-000000000005') is null then
+    raise exception 'temsilci atamayı değiştirememeli';
+  end if;
+  begin
+    perform public.admin_dashboard();
+    raise exception 'temsilci yönetici panelini görememeli';
+  exception when insufficient_privilege then null; end;
+end $$;
+
+-- Atanmış müşteri kendi siparişini görür; temsilci fonksiyonunu kullanamaz
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000005';
+do $$ begin
+  if (select count(*) from public.orders) <> 1 then raise exception 'müşteri temsilcinin açtığı siparişi görmeli'; end if;
+  begin
+    perform public.place_order_for_customer('00000000-0000-0000-0000-000000000006',
+      jsonb_build_array(jsonb_build_object('product_id', (select id from public.products limit 1), 'quantity', 1)));
+    raise exception 'müşteri başkası adına sipariş verememeli';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+
+-- 6) Popüler kategoriler: herkese açık, işaretli olan önce, sonra satışa göre
+update public.categories set is_featured = true where slug = 'aydinlatma';
+set local role anon;
+do $$ begin
+  if (select slug from public.popular_categories(5) limit 1) <> 'aydinlatma' then raise exception 'işaretli kategori önce gelmeli'; end if;
+  if (select count(*) from public.popular_categories(5)) <> 5 then raise exception '5 kategori dönmeli'; end if;
+  -- İkinci sırada satışı olan kategori (siparişler: OFS-001 ve KRT-001)
+  if (select slug from public.popular_categories(2) offset 1) not in ('ofis-malzemeleri', 'kirtasiye') then
+    raise exception 'satış yapılan kategori öne çıkmalı';
+  end if;
+  begin
+    perform public.admin_category_stats();
+    raise exception 'anon satış istatistiği görememeli';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+
+-- 7) Yönetici paneli ve rol değişikliği
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000003';
+do $$ declare v jsonb; begin
+  v := public.admin_dashboard();
+  if (v ->> 'sales_reps')::int <> 1 then raise exception 'panel temsilci sayısı yanlış'; end if;
+  if (v ->> 'orders_30d')::int <> 2 then raise exception 'panel sipariş sayısı yanlış'; end if;
+  if jsonb_array_length(v -> 'daily') <> 30 then raise exception 'panel 30 günlük seri dönmeli'; end if;
+  if (select count(*) from public.admin_category_stats()) <> (select count(*) from public.categories) then
+    raise exception 'her kategori için istatistik olmalı';
+  end if;
+  update public.profiles set role = 'customer' where id = '00000000-0000-0000-0000-000000000004';
+  if (select sales_rep_id from public.profiles where id = '00000000-0000-0000-0000-000000000005') is not null then
+    raise exception 'temsilcilikten çıkınca müşterileri boşa düşmeli';
+  end if;
+  update public.profiles set role = 'admin' where id = '00000000-0000-0000-0000-000000000005';
+end $$;
+reset role;
+
 select 'RLS testleri geçti' as sonuc;
 rollback;
