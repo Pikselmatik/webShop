@@ -1,93 +1,120 @@
-import { useMemo, useState } from 'react';
-import { Switch, View } from 'react-native';
+import { Image } from 'expo-image';
+import { router } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
+import { Pressable, View } from 'react-native';
 
-import { Banner, Button, Card, Loading, Pill, SearchField, Text, TextField } from '@/components/ui';
-import { useColors } from '@/hooks/useColors';
+import { LOW_STOCK } from '@/components/features';
+import { Banner, Button, Chip, ChipRow, Loading, Pill, SearchField, Text } from '@/components/ui';
+import { useAsync } from '@/hooks/useAsync';
+import { useCatalogVersion } from '@/hooks/useDataVersion';
+import { useAppLayout } from '@/hooks/useIsWide';
 import { usePrices } from '@/hooks/usePrices';
 import { useProductList } from '@/hooks/useProductList';
-import { updateProduct, updateProductPrice } from '@/services/admin';
-import type { ProductWithCategory } from '@/services/catalog';
+import { listCategories } from '@/services/catalog';
+import { formatPrice } from '@/services/format';
 
-/** Yönetim > Ürünler: fiyat, stok ve yayın durumu düzenleme. */
-export function AdminProducts() {
-  const [search, setSearch] = useState('');
-  const list = useProductList({ search });
-  const ids = useMemo(() => list.products.map((p) => p.id), [list.products]);
-  const { prices } = usePrices(ids);
-  return (
-    <View className="gap-3">
-      <SearchField value={search} onChangeText={setSearch} placeholder="Ürün ara" accessibilityLabel="Ürün ara" />
-      {list.error ? <Banner tone="error" message={list.error.message} /> : null}
-      {list.products.map((p) => (
-        <AdminProductRow key={`${p.id}-${prices[p.id]?.price ?? ''}`} product={p} price={prices[p.id]?.price} />
-      ))}
-      {list.loading ? <Loading /> : null}
-      {list.hasMore && !list.loading ? <Button title="Daha fazla" variant="tonal" onPress={list.loadMore} /> : null}
-    </View>
-  );
+export function adminColumns(contentWidth: number): number {
+  if (contentWidth >= 1100) return 5;
+  if (contentWidth >= 820) return 4;
+  if (contentWidth >= 560) return 3;
+  return 2;
 }
 
-function AdminProductRow({ product, price }: { product: ProductWithCategory; price?: number }) {
-  const c = useColors();
-  const [priceText, setPriceText] = useState(price !== undefined ? String(price) : '');
-  const [stockText, setStockText] = useState(String(product.stock));
-  const [active, setActive] = useState(product.is_active);
-  const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
-  const [saving, setSaving] = useState(false);
+/** Yönetim > Ürünler: fotoğraflı ürün ızgarası, arama, kategori filtresi ve yeni ürün. */
+export function AdminProducts() {
+  const { contentWidth, wide } = useAppLayout();
+  const [search, setSearch] = useState('');
+  const [debounced, setDebounced] = useState('');
+  const [categoryId, setCategoryId] = useState<string | null>(null);
+  const version = useCatalogVersion();
 
-  const save = async () => {
-    setMessage(null);
-    const nextPrice = Number(priceText.replace(',', '.'));
-    const nextStock = Number(stockText);
-    if (!Number.isFinite(nextPrice) || nextPrice < 0 || !Number.isInteger(nextStock) || nextStock < 0) {
-      setMessage({ tone: 'error', text: 'Fiyat ve stok geçerli sayılar olmalı' });
-      return;
-    }
-    setSaving(true);
-    try {
-      await updateProduct(product.id, { stock: nextStock, is_active: active });
-      await updateProductPrice(product.id, nextPrice);
-      setMessage({ tone: 'success', text: 'Kaydedildi' });
-    } catch (e) {
-      setMessage({ tone: 'error', text: e instanceof Error ? e.message : 'Kaydedilemedi' });
-    } finally {
-      setSaving(false);
-    }
-  };
+  useEffect(() => {
+    const t = setTimeout(() => setDebounced(search), 300);
+    return () => clearTimeout(t);
+  }, [search]);
+
+  const categories = useAsync(listCategories, [version]);
+  const list = useProductList({ search: debounced, categoryId: categoryId ?? undefined, version });
+  const ids = useMemo(() => list.products.map((p) => p.id), [list.products]);
+  const { prices } = usePrices(ids);
+
+  const cols = adminColumns(Math.min(contentWidth, 1152) - (wide ? 64 : 32));
+  const gap = 16;
+  const inner = Math.min(contentWidth, 1152) - (wide ? 64 : 32);
+  const tileWidth = Math.floor((inner - gap * (cols - 1)) / cols);
 
   return (
-    <Card variant="outlined" className="gap-3 p-5">
-      <View className="flex-row items-center justify-between gap-2">
-        <View className="flex-1">
-          <Text variant="title-small">{product.name}</Text>
-          <Text variant="body-small" className="text-on-surface-variant">
-            {product.sku} · {product.category?.name}
-          </Text>
-          {product.stock < 20 ? (
-            <Pill
-              className="mt-1"
-              tone={product.stock === 0 ? 'danger' : 'warning'}
-              icon="inventory-2"
-              label={product.stock === 0 ? 'Stok bitti' : `Düşük stok: ${product.stock}`}
-            />
-          ) : null}
-        </View>
-        <View className="min-h-12 flex-row items-center gap-2">
-          <Text variant="label-medium">{active ? 'Yayında' : 'Gizli'}</Text>
-          <Switch
-            value={active}
-            onValueChange={setActive}
-            accessibilityLabel="Yayında"
-            trackColor={{ true: c.primary, false: c['surface-container-highest'] }}
-          />
-        </View>
+    <View className="gap-4">
+      <View className="flex-row flex-wrap items-center gap-3">
+        <SearchField
+          value={search}
+          onChangeText={setSearch}
+          placeholder="Ürün adı veya stok kodu"
+          accessibilityLabel="Ürün ara"
+          className="min-w-64 flex-1"
+        />
+        <Button title="Yeni ürün" icon="add" onPress={() => router.push('/admin/products/new')} />
       </View>
-      <View className="flex-row gap-3">
-        <TextField label="Fiyat (TRY)" value={priceText} onChangeText={setPriceText} keyboardType="decimal-pad" className="flex-1" />
-        <TextField label="Stok" value={stockText} onChangeText={setStockText} keyboardType="number-pad" className="flex-1" />
+      <ChipRow>
+        <Chip label="Tüm kategoriler" selected={!categoryId} onPress={() => setCategoryId(null)} />
+        {(categories.data ?? []).map((c) => (
+          <Chip key={c.id} label={c.name} selected={categoryId === c.id} onPress={() => setCategoryId(c.id)} />
+        ))}
+      </ChipRow>
+      {list.error ? <Banner tone="error" message={list.error.message} /> : null}
+      <Text variant="label-medium" className="text-on-surface-variant">
+        {list.total} ürün
+      </Text>
+
+      <View className="flex-row flex-wrap" style={{ gap }}>
+        {list.products.map((p) => {
+          const price = prices[p.id];
+          return (
+            <Pressable
+              key={p.id}
+              accessibilityRole="link"
+              accessibilityLabel={`${p.name} düzenle`}
+              onPress={() => router.push(`/admin/products/${p.id}`)}
+              style={{ width: tileWidth }}
+              className="gap-2 active:opacity-90"
+            >
+              <View className="overflow-hidden rounded-3xl bg-surface-container-low">
+                <Image
+                  source={p.image_url ?? undefined}
+                  contentFit="cover"
+                  style={{ width: '100%', aspectRatio: 1, opacity: p.is_active ? 1 : 0.45 }}
+                />
+                <View className="absolute left-2 top-2 flex-row flex-wrap gap-1">
+                  {!p.is_active ? <Pill label="Gizli" tone="dark" icon="visibility-off" /> : null}
+                  {p.stock <= 0 ? (
+                    <Pill label="Stok yok" tone="danger" />
+                  ) : p.stock < LOW_STOCK ? (
+                    <Pill label={`Stok ${p.stock}`} tone="warning" />
+                  ) : null}
+                </View>
+              </View>
+              <View className="gap-0.5 px-1">
+                <Text variant="label-small" className="text-on-surface-variant">
+                  {p.sku} · {p.category?.name}
+                </Text>
+                <Text variant="title-small" numberOfLines={2} className="min-h-10">
+                  {p.name}
+                </Text>
+                <View className="flex-row items-center justify-between gap-2">
+                  <Text variant="title-small">{price ? formatPrice(price.price, price.currency) : 'Fiyat yok'}</Text>
+                  <Text variant="body-small" className="text-on-surface-variant">
+                    {p.stock} {p.unit}
+                  </Text>
+                </View>
+              </View>
+            </Pressable>
+          );
+        })}
       </View>
-      {message ? <Banner tone={message.tone} message={message.text} /> : null}
-      <Button title="Kaydet" variant="tonal" onPress={save} loading={saving} />
-    </Card>
+      {list.loading ? <Loading /> : null}
+      {list.hasMore && !list.loading ? (
+        <Button title="Daha fazla göster" variant="tonal" icon="expand-more" className="self-center" onPress={list.loadMore} />
+      ) : null}
+    </View>
   );
 }
