@@ -2,7 +2,7 @@ import type { Tables } from '@/types/database.types';
 
 import { toServiceError } from './errors';
 import { supabase } from './supabase';
-import { customerProfileSchema, type CustomerProfileInput } from './validation';
+import { customerProfileSchema, staffProfileSchema, type CustomerProfileInput, type StaffProfileInput } from './validation';
 
 export type Profile = Tables<'profiles'>;
 
@@ -12,7 +12,7 @@ export async function getMyProfile(userId: string): Promise<Profile | null> {
   return data;
 }
 
-/** Yalnızca müşteri bilgi alanlarını günceller; rol/plan alanları istemciden gönderilmez. */
+/** Yalnızca müşteri bilgi alanlarını günceller; rol / onay / müşteri kodu istemciden gönderilmez. */
 export async function updateMyProfile(userId: string, input: CustomerProfileInput): Promise<Profile> {
   const values = customerProfileSchema.parse(input);
   const { data, error } = await supabase.from('profiles').update(values).eq('id', userId).select('*').single();
@@ -20,8 +20,20 @@ export async function updateMyProfile(userId: string, input: CustomerProfileInpu
   return data;
 }
 
-export function isProfileComplete(profile: Pick<Profile, 'full_name' | 'phone' | 'address' | 'country'> | null): boolean {
+/** Personel: yalnız ad soyad ve (isteğe bağlı) telefon. */
+export async function updateMyStaffProfile(userId: string, input: StaffProfileInput): Promise<Profile> {
+  const values = staffProfileSchema.parse(input);
+  const { data, error } = await supabase.from('profiles').update(values).eq('id', userId).select('*').single();
+  if (error) throw toServiceError(error);
+  return data;
+}
+
+/** Sipariş için zorunlu bilgiler yalnız müşteride aranır; personelde iletişim bilgisi zorunlu değil. */
+export function isProfileComplete(
+  profile: (Pick<Profile, 'full_name' | 'phone' | 'address' | 'country'> & { role?: string }) | null,
+): boolean {
   if (!profile) return false;
+  if (profile.role && profile.role !== 'customer') return profile.full_name.trim().length > 0;
   return [profile.full_name, profile.phone, profile.address, profile.country].every((v) => v.trim().length > 0);
 }
 

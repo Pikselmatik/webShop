@@ -77,8 +77,8 @@ begin
     raise exception 'müşteri rolünü değiştirememeli';
   exception when insufficient_privilege then null; end;
   begin
-    update public.profiles set plan_tier = 'pro' where id = '00000000-0000-0000-0000-000000000001';
-    raise exception 'müşteri planını değiştirememeli';
+    update public.profiles set account_code = 'C-9999' where id = '00000000-0000-0000-0000-000000000001';
+    raise exception 'müşteri kendi müşteri kodunu değiştirememeli';
   exception when insufficient_privilege then null; end;
   update public.profiles set phone = '+905550000000' where id = '00000000-0000-0000-0000-000000000001';
   update public.product_prices set price = 1;
@@ -118,7 +118,10 @@ do $$ begin
     perform public.place_order(jsonb_build_array(jsonb_build_object('product_id', (select id from public.products limit 1), 'quantity', 1)));
     raise exception 'yönetici sipariş verememeli';
   exception when insufficient_privilege then null; end;
-  update public.profiles set plan_tier = 'pro' where id = '00000000-0000-0000-0000-000000000001';
+  update public.profiles set account_code = 'C-9001' where id = '00000000-0000-0000-0000-000000000001';
+  if public.member_email('00000000-0000-0000-0000-000000000001') <> 'musteri@example.com' then
+    raise exception 'yönetici üyenin e-postasını görmeli';
+  end if;
   update public.product_prices set price = price + 1 where product_id = (select id from public.products where sku = 'KRT-001');
   insert into public.categories (slug, name) values ('test', 'Test');
 end $$;
@@ -290,20 +293,27 @@ do $$ declare v jsonb; begin
   if (select count(*) from public.admin_category_stats()) <> (select count(*) from public.categories) then
     raise exception 'her kategori için istatistik olmalı';
   end if;
-  update public.profiles set role = 'customer' where id = '00000000-0000-0000-0000-000000000004';
+  begin
+    update public.profiles set role = 'customer' where id = '00000000-0000-0000-0000-000000000004';
+    raise exception 'personel müşteri yapılamamalı';
+  exception when insufficient_privilege then null; end;
+  update public.profiles set role = 'admin' where id = '00000000-0000-0000-0000-000000000004';
+  if (select account_code from public.profiles where id = '00000000-0000-0000-0000-000000000004') is not null then
+    raise exception 'personelin müşteri kodu olmamalı';
+  end if;
   if (select sales_rep_id from public.profiles where id = '00000000-0000-0000-0000-000000000005') is not null then
     raise exception 'temsilcilikten çıkınca müşterileri boşa düşmeli';
   end if;
-  update public.profiles set role = 'admin' where id = '00000000-0000-0000-0000-000000000005';
+  begin
+    update public.profiles set role = 'admin' where id = '00000000-0000-0000-0000-000000000005';
+    raise exception 'müşteri personele çevrilememeli';
+  exception when insufficient_privilege then null; end;
 end $$;
 reset role;
 
 -- 8) Rol ve izinler: yönetici rol / izin oluşturur, izinler veritabanında uygulanır
 insert into auth.users (id, email, raw_user_meta_data) values
-  ('00000000-0000-0000-0000-000000000007', 'depo@example.com', '{"full_name":"Depo Sorumlusu","phone":"7","address":"d","country":"TR"}'),
-  ('00000000-0000-0000-0000-000000000008', 'ik@example.com', '{"full_name":"Üye Yöneticisi","phone":"8","address":"i","country":"TR"}'),
-  ('00000000-0000-0000-0000-000000000009', 'yeni@example.com', '{"full_name":"Yeni Müşteri","phone":"9","address":"y","country":"TR"}'),
-  ('00000000-0000-0000-0000-000000000010', 'saha2@example.com', '{"full_name":"Saha 2","phone":"10","address":"s","country":"TR"}');
+  ('00000000-0000-0000-0000-000000000009', 'yeni@example.com', '{"full_name":"Yeni Müşteri","phone":"9","address":"y","country":"TR"}');
 do $$ begin
   if (select role from public.profiles where id = '00000000-0000-0000-0000-000000000009') <> 'customer' then
     raise exception 'kayıt olan herkes müşteri olmalı';
@@ -328,10 +338,41 @@ do $$ begin
     update public.roles set key = 'musteri' where key = 'customer';
     raise exception 'sistem rolünün anahtarı değişmemeli';
   exception when insufficient_privilege then null; end;
-  update public.profiles set role = 'depo', approval_status = 'approved' where id = '00000000-0000-0000-0000-000000000007';
-  update public.profiles set role = 'uye-yon', approval_status = 'approved' where id = '00000000-0000-0000-0000-000000000008';
-  update public.profiles set role = 'sales_rep', approval_status = 'approved' where id = '00000000-0000-0000-0000-000000000010';
-  update public.profiles set sales_rep_id = '00000000-0000-0000-0000-000000000010' where id = '00000000-0000-0000-0000-000000000006';
+end $$;
+reset role;
+
+-- Personel hesabı sunucuda app_metadata.role ile açılır (admin-create-user); kayıt metadata'sı rol veremez.
+insert into auth.users (id, email, raw_app_meta_data, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-000000000007', 'depo@example.com', '{"role":"depo"}', '{"full_name":"Depo Sorumlusu"}'),
+  ('00000000-0000-0000-0000-000000000008', 'ik@example.com', '{"role":"uye-yon"}', '{"full_name":"Üye Yöneticisi"}'),
+  ('00000000-0000-0000-0000-000000000010', 'saha2@example.com', '{"role":"sales_rep"}', '{"full_name":"Saha 2"}'),
+  ('00000000-0000-0000-0000-000000000011', 'sahte@example.com', '{}', '{"full_name":"Sahte","role":"admin"}');
+do $$ begin
+  if (select role || approval_status from public.profiles where id = '00000000-0000-0000-0000-000000000007') <> 'depoapproved' then
+    raise exception 'personel onaylı ve kendi rolüyle açılmalı';
+  end if;
+  if (select account_code from public.profiles where id = '00000000-0000-0000-0000-000000000010') is not null then
+    raise exception 'personelin müşteri kodu olmamalı';
+  end if;
+  if (select role from public.profiles where id = '00000000-0000-0000-0000-000000000011') <> 'customer' then
+    raise exception 'kayıt formundan rol verilememeli';
+  end if;
+  if (select count(*) from public.profiles where role = 'customer' and account_code is null) > 0 then
+    raise exception 'her müşterinin kodu olmalı';
+  end if;
+  if (select count(distinct account_code) from public.profiles where role = 'customer') <> (select count(*) from public.profiles where role = 'customer') then
+    raise exception 'müşteri kodları benzersiz olmalı';
+  end if;
+end $$;
+
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000003';
+update public.profiles set sales_rep_id = '00000000-0000-0000-0000-000000000010' where id = '00000000-0000-0000-0000-000000000006';
+do $$ begin
+  begin
+    update public.profiles set account_code = 'C-9001' where id = '00000000-0000-0000-0000-000000000006';
+    raise exception 'müşteri kodu benzersiz olmalı';
+  exception when unique_violation then null; end;
 end $$;
 
 -- Özel rol: katalog izniyle fiyat değiştirir, üyeleri göremez, rol oluşturamaz
@@ -358,7 +399,13 @@ do $$ begin
     update public.profiles set role = 'admin' where id = '00000000-0000-0000-0000-000000000008';
     raise exception 'üye yöneticisi kendini yönetici yapamamalı';
   exception when insufficient_privilege then null; end;
-  update public.profiles set role = 'sales_rep', approval_status = 'approved' where id = '00000000-0000-0000-0000-000000000009';
+  begin
+    update public.profiles set role = 'sales_rep' where id = '00000000-0000-0000-0000-000000000009';
+    raise exception 'müşteri temsilci yapılamamalı';
+  exception when insufficient_privilege then null; end;
+  begin
+    perform public.member_email('00000000-0000-0000-0000-000000000003');
+  exception when insufficient_privilege then raise exception 'üye görme izniyle e-posta görülebilmeli'; end;
   begin
     perform public.set_customer_approval('00000000-0000-0000-0000-000000000009', 'approved');
     raise exception 'onay izni olmadan üyelik onaylanmamalı';
@@ -368,7 +415,6 @@ end $$;
 -- Onaysız kullanıcının izni yok; izin kaldırılınca temsilcinin müşterileri boşa düşer
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000003';
 do $$ begin
-  update public.profiles set role = 'customer', approval_status = 'pending' where id = '00000000-0000-0000-0000-000000000009';
   if public.user_has_permission('00000000-0000-0000-0000-000000000009', 'prices.view') then raise exception 'onaysız kullanıcı fiyat görmemeli'; end if;
   if (public.my_notifications() ->> 'pending_members')::int < 1 then raise exception 'bekleyen üye bildirimi sayılmalı'; end if;
   delete from public.role_permissions where role_key = 'sales_rep' and permission_key = 'orders.place_for_customers';

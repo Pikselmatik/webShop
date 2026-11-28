@@ -13,7 +13,9 @@ import {
   listMembers,
   percentChange,
   setCategoryFeatured,
+  getMemberEmail,
   setMemberRole,
+  updateCustomerCard,
 } from '@/services/admin';
 import { listPopularCategories } from '@/services/catalog';
 import { placeOrderForCustomer } from '@/services/orders';
@@ -48,17 +50,38 @@ describe('listMembers', () => {
 });
 
 describe('setMemberRole / assignSalesRep / setCategoryFeatured', () => {
-  it('personel yapılan kullanıcıyı onaylı işaretler, müşteriye dönüşte onaya dokunmaz', async () => {
+  it('personelin rolünü değiştirir; kimse müşteri yapılamaz (istek atılmaz)', async () => {
     const q = createQueryMock({ data: null, error: null });
     mockFrom.mockReturnValue(q.builder);
     await setMemberRole('u1', 'sales_rep');
-    const update = q.calls.find(([m]) => m === 'update')?.[1][0] as Record<string, unknown>;
-    expect(update).toMatchObject({ role: 'sales_rep', approval_status: 'approved' });
+    expect(q.calls.find(([m]) => m === 'update')?.[1][0]).toEqual({ role: 'sales_rep' });
 
-    const q2 = createQueryMock({ data: null, error: null });
-    mockFrom.mockReturnValue(q2.builder);
-    await setMemberRole('u1', 'customer');
-    expect(q2.calls.find(([m]) => m === 'update')?.[1][0]).toEqual({ role: 'customer' });
+    mockFrom.mockClear();
+    await expect(setMemberRole('u1', 'customer')).rejects.toThrow('müşteri yapılamaz');
+    expect(mockFrom).not.toHaveBeenCalled();
+  });
+
+  it('müşteri kartını müşteri koduyla günceller; kod çakışmasını Türkçe bildirir', async () => {
+    const card = { full_name: 'Bayi', phone: '+905551112233', address: 'Adres', country: 'Türkiye', tax_number: '', tax_office: 'Kadıköy' };
+    const q = createQueryMock({ data: null, error: null });
+    mockFrom.mockReturnValue(q.builder);
+    await updateCustomerCard('c1', { ...card, account_code: ' C-2001 ' });
+    expect(q.calls.find(([m]) => m === 'update')?.[1][0]).toEqual({
+      ...card,
+      tax_number: null,
+      account_code: 'C-2001',
+    });
+
+    await expect(updateCustomerCard('c1', { ...card, account_code: ' ' })).rejects.toThrow();
+    const dup = createQueryMock({ data: null, error: { code: '23505', message: 'duplicate key' } });
+    mockFrom.mockReturnValue(dup.builder);
+    await expect(updateCustomerCard('c1', { ...card, account_code: 'C-1' })).rejects.toThrow('başka bir müşteride');
+  });
+
+  it('üyenin e-postasını member_email ile alır', async () => {
+    mockRpc.mockResolvedValue({ data: 'a@b.co', error: null });
+    await expect(getMemberEmail('u1')).resolves.toBe('a@b.co');
+    expect(mockRpc).toHaveBeenCalledWith('member_email', { p_user_id: 'u1' });
   });
 
   it('temsilci atar ve atamayı kaldırır', async () => {

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { Enums } from '@/types/database.types';
 
 import { pageRange, sanitizeSearch, type Page } from './catalog';
+import { customerProfileSchema, type CustomerProfileInput } from './validation';
 import { toServiceError } from './errors';
 import type { Profile } from './profile';
 import { supabase } from './supabase';
@@ -102,9 +103,9 @@ export async function setCustomerApproval(userId: string, status: ApprovalStatus
  * ataması kalkar; temsilcilikten çıkan kişinin müşterileri temsilcisiz kalır.
  */
 export async function setMemberRole(userId: string, role: UserRole): Promise<void> {
-  const values =
-    role === 'customer' ? { role } : { role, approval_status: 'approved' as const, approved_at: new Date().toISOString() };
-  const { error } = await supabase.from('profiles').update(values).eq('id', userId);
+  // Müşteri rolü sabittir: kimse müşteri yapılamaz, müşteri de personele çevrilemez (veritabanı da engeller).
+  if (role === 'customer') throw toServiceError({ message: 'Kullanıcı müşteri yapılamaz; müşteriler siteden kayıt olur' });
+  const { error } = await supabase.from('profiles').update({ role }).eq('id', userId);
   if (error) throw toServiceError(error);
 }
 
@@ -182,4 +183,38 @@ export async function countMembersByRole(): Promise<Record<string, number>> {
   const out: Record<string, number> = {};
   for (const r of data) out[r.role] = (out[r.role] ?? 0) + 1;
   return out;
+}
+
+/** Yönetici: tek üye (kullanıcı detay sayfası). */
+export async function getMember(userId: string): Promise<Profile | null> {
+  const { data, error } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
+  if (error) throw toServiceError(error);
+  return data;
+}
+
+/** Üyenin giriş e-postası (yalnız üye görme izniyle; veritabanında member_email). */
+export async function getMemberEmail(userId: string): Promise<string | null> {
+  const { data, error } = await supabase.rpc('member_email', { p_user_id: userId });
+  if (error) throw toServiceError(error);
+  return data ?? null;
+}
+
+const accountCodeSchema = z
+  .string()
+  .trim()
+  .min(1, 'Müşteri kodu boş olamaz')
+  .max(40, 'Müşteri kodu en fazla 40 karakter')
+  .regex(/^[A-Za-z0-9._-]+$/, 'Müşteri kodunda yalnız harf, rakam, nokta, tire ve alt çizgi olabilir');
+
+/** Yönetici: müşteri kartını günceller (iletişim + vergi bilgileri ve benzersiz müşteri kodu). */
+export async function updateCustomerCard(
+  userId: string,
+  input: CustomerProfileInput & { account_code: string },
+): Promise<void> {
+  const values = { ...customerProfileSchema.parse(input), account_code: accountCodeSchema.parse(input.account_code) };
+  const { error } = await supabase.from('profiles').update(values).eq('id', userId);
+  if (error) {
+    if (error.code === '23505') throw toServiceError({ message: 'Bu müşteri kodu başka bir müşteride kullanılıyor' });
+    throw toServiceError(error);
+  }
 }

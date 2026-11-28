@@ -4,7 +4,7 @@ describe('customerProfileSchema', () => {
   const valid = { full_name: 'Ayşe Yılmaz', phone: '+90 555 111 22 33', address: 'Kadıköy', country: 'Türkiye' };
 
   it('zorunlu alanlarla geçer, isteğe bağlı alanlar null olur', () => {
-    expect(customerProfileSchema.parse(valid)).toEqual({ ...valid, tax_number: null, account_code: null });
+    expect(customerProfileSchema.parse(valid)).toEqual({ ...valid, tax_number: null, tax_office: null });
   });
 
   it('zorunlu alanlar için Türkçe hata verir', () => {

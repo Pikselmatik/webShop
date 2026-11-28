@@ -46,7 +46,7 @@ describe('signUp', () => {
           address: 'İstanbul',
           country: 'Türkiye',
           tax_number: '1234567890',
-          account_code: null,
+          tax_office: null,
         },
       },
     });

@@ -56,7 +56,8 @@ export async function listOrders({
   page = 0,
   pageSize = 20,
   status,
-}: { page?: number; pageSize?: number; status?: OrderStatus } = {}): Promise<Page<OrderWithCreator>> {
+  customerId,
+}: { page?: number; pageSize?: number; status?: OrderStatus; customerId?: string } = {}): Promise<Page<OrderWithCreator>> {
   // RLS: müşteri yalnız kendi siparişlerini, temsilci kendi girdiklerini ve müşterilerininkini,
   // yönetici tümünü görür. Siparişi gireni (creator) yalnız yetkili olan görür; diğerlerinde null.
   const [from, to] = pageRange(page, pageSize);
@@ -66,6 +67,7 @@ export async function listOrders({
     .order('created_at', { ascending: false })
     .range(from, to);
   if (status) query = query.eq('status', status);
+  if (customerId) query = query.eq('user_id', customerId);
   const { data, error, count } = await query;
   if (error) throw toServiceError(error);
   const total = count ?? data.length;
