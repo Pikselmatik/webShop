@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { ProfileForm, StaffProfileForm } from '@/components/features';
 import { PageHeader, ThemeToggle } from '@/components/layout';
 import { Avatar, Banner, Button, Card, Loading, Pill, Screen, Text } from '@/components/ui';
+import { useIsWide } from '@/hooks/useIsWide';
 import { useSession } from '@/hooks/useSession';
 import { roleLabel } from '@/services/admin';
 import { listMyCustomers, updateMyProfile, updateMyStaffProfile } from '@/services/profile';
@@ -13,6 +14,7 @@ import { useAsync } from '@/hooks/useAsync';
 
 export default function AccountScreen() {
   const { session, profile, loading, isAdmin, isSalesRep, isApproved, profileComplete, refreshProfile, signOut } = useSession();
+  const wide = useIsWide();
   const roles = useAsync(() => (session ? listRoles() : Promise.resolve([])), [session?.user.id]);
   const roleNames = Object.fromEntries((roles.data ?? []).map((r) => [r.key, r.name]));
   const isCustomer = profile?.role === 'customer';
@@ -36,9 +38,11 @@ export default function AccountScreen() {
             <Button title="Kayıt ol" variant="outlined" onPress={() => router.push('/auth/register')} />
           </View>
         </Card>
-        <View className="mt-4">
-          <AppearanceCard />
-        </View>
+        {wide ? null : (
+          <View className="mt-4">
+            <AppearanceCard />
+          </View>
+        )}
       </Screen>
     );
   }
@@ -118,9 +122,11 @@ export default function AccountScreen() {
           )}
         </Card>
 
-        <AppearanceCard />
-
-        <Button title="Çıkış yap" icon="logout" variant="text" className="self-start" onPress={() => void signOut()} />
+        {/* Geniş ekranda görünüm ve çıkış sol menünün altında; telefonda sol menü olmadığı için burada. */}
+        {wide ? null : <AppearanceCard />}
+        {wide ? null : (
+          <Button title="Çıkış yap" icon="logout" variant="text" className="self-start" onPress={() => void signOut()} />
+        )}
       </View>
     </Screen>
   );
