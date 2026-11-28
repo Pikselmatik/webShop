@@ -2,7 +2,7 @@
 Bu proje; iOS, Android ve Web platformlarında tek kod tabanıyla çalışan, Expo (React Native), Expo Router ve TypeScript ile geliştirilmiş kapsamlı bir webshop (müşterilerin ürünleri görüp, sipariş verebileceği) uygulamadır.
 - **UI & Tasarım Sistemi:** NativeWind (Tailwind CSS) + Material Design 3 (M3) prensipleri (React Native Paper veya özel M3 bileşenleri)
 - **Backend & Veritabanı:** Supabase (PostgreSQL, Auth, Storage, Edge Functions)
-- **Ödeme Altyapısı:** İlk aşamada aktif değil, ancak ileride Stripe / RevenueCat entegrasyonuna uygun modüler abonelik/plan şeması üzerine kuruludur.
+- **Ödeme / abonelik:** Yok. Plan / abonelik özelliği proje sahibinin isteğiyle kaldırıldı; yeniden ekleme.
 
 # Temel Komutlar
 - Tüm platformlar için geliştirme sunucusu: `npx expo start`
@@ -22,7 +22,6 @@ Bu proje; iOS, Android ve Web platformlarında tek kod tabanıyla çalışan, Ex
 - `components/layout/`: Uygulama çerçevesi: `AppShell` (geniş ekranda gri tuval + beyaz panel), `Sidebar` (sol menü), `PageHeader` (sayfa başlığı + sepet hapı + avatar)
 - `hooks/`: Özel React hook'ları, oturum yönetimi, yetki kontrolü ve veri çekme mantığı
 - `services/`: Supabase istemcisi (`supabase.ts`) ve veritabanı sorgu servisleri
-- `services/billing/`: İleride eklenecek ödeme/abonelik sağlayıcısı için soyutlanmış arayüzler (şimdilik ücretsiz/varsayılan plan döner)
 - `supabase/migrations/`: Veritabanı şema değişiklikleri ve RLS (Row Level Security) politikaları
 - `supabase/functions/`: Karmaşık iş mantığı ve üçüncü parti API entegrasyonları (TypeScript)
 - `types/`: Otomatik üretilen veritabanı tipleri (`database.types.ts`) ve uygulama arayüzleri
@@ -52,7 +51,9 @@ Görsel dil: sade, ferah, "bento" düzenli modern e-ticaret. Açık gri tuval ü
 - Mobil cihazlarda çentik (notch) ve durum çubuğu taşmalarını önlemek için `react-native-safe-area-context` (`SafeAreaView`) kullan.
 
 # Veritabanı, Backend ve Gelecekteki Ödeme Hazırlığı (Supabase)
-- Kullanıcı profili tablosunda (`profiles`) baştan `plan_tier` (örn. `'free'`, `'pro'`) ve `subscription_status` alanlarını tanımla; özellik kısıtlamalarını `useSubscription()` hook'u üzerinden kontrol et ki ileride ödeme sistemi eklendiğinde sadece `services/billing/` katmanı güncellensin.
+- Müşteri rolü sabittir: siteden kayıt olan müşteri olur ve müşteri kalır; personel müşteriye, müşteri personele çevrilemez (`protect_profile_privileged_columns`). Personel hesabı `app_metadata.role` ile açılır (`handle_new_user`).
+- Her müşterinin benzersiz müşteri kodu vardır (`profiles.account_code`, `C-1001` biçiminde otomatik); yalnız `members.manage` izni değiştirir. Personelin kodu yoktur.
+- İletişim bilgileri (telefon, adres, ülke) yalnız müşteri için zorunludur; personelde yalnız ad soyad zorunlu.
 - Veritabanı şeması değiştiğinde mutlaka `types/database.types.ts` dosyasını yeniden üret ve sorgularda bu tipleri kullan.
 - Doğrudan bileşen içinden `supabase.from(...)` çağrısı yapma; tüm veri erişimini `services/` altındaki fonksiyonlara izole et.
 - Büyük veri listelerinde sayfalama (`.range(from, to)`) olmadan sorgu atma.
@@ -84,7 +85,7 @@ Görsel dil: sade, ferah, "bento" düzenli modern e-ticaret. Açık gri tuval ü
 
 # Güvenlik Kuralları
 - Bu depo GitHub'da **herkese açık (public)**. Repoya ve commit geçmişine giren her şeyi herkes görebilir. Gizli anahtar, gerçek müşteri verisi ya da kişisel bilgi commit'leme. Yeni bir gizli dosya türü eklenirse önce `.gitignore`'a ekle.
-- Tüm veritabanı tablolarında **Row Level Security (RLS)** politikalarını aktif et; kullanıcıların kendi `plan_tier` alanlarını istemciden doğrudan değiştirmesini RLS ile engelle.
+- Tüm veritabanı tablolarında **Row Level Security (RLS)** politikalarını aktif et; kullanıcıların kendi rol / onay / müşteri kodu alanlarını istemciden değiştirmesini veritabanında engelle.
 - Supabase oturum jetonlarını mobil cihazlarda `expo-secure-store`, web'de güvenli depolama adaptörü ile sakla.
 - Ortam değişkenlerinde yalnızca `EXPO_PUBLIC_SUPABASE_URL` ve `EXPO_PUBLIC_SUPABASE_ANON_KEY` anahtarlarını istemci tarafında kullan; `SERVICE_ROLE_KEY` anahtarını asla istemci koduna veya repoya ekleme.
 
