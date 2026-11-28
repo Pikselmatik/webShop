@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import '../global.css';
 
 import { PlusJakartaSans_400Regular } from '@expo-google-fonts/plus-jakarta-sans/400Regular';
@@ -13,7 +14,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppShell, sceneStyle } from '@/components/layout';
 import { colors } from '@/constants/theme';
 import { CartProvider } from '@/hooks/useCart';
-import { SessionProvider } from '@/hooks/useSession';
+import { SessionProvider, useSession } from '@/hooks/useSession';
 import { ThemeProvider as AppThemeProvider, useTheme } from '@/hooks/useTheme';
 
 export default function RootLayout() {
@@ -54,7 +55,7 @@ function RootNavigation() {
   return (
     <SafeAreaProvider>
       <SessionProvider>
-        <CartProvider>
+        <UserCart>
           <ThemeProvider value={navTheme}>
             <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
             <AppShell>
@@ -71,8 +72,14 @@ function RootNavigation() {
               </Stack>
             </AppShell>
           </ThemeProvider>
-        </CartProvider>
+        </UserCart>
       </SessionProvider>
     </SafeAreaProvider>
   );
+}
+
+/** Sepet oturumdaki kullanıcıya bağlıdır: kullanıcı değişince önceki kişinin sepeti görünmez. */
+function UserCart({ children }: { children: ReactNode }) {
+  const { session } = useSession();
+  return <CartProvider userId={session?.user.id ?? null}>{children}</CartProvider>;
 }
