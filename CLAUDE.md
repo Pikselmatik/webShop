@@ -55,6 +55,7 @@ Bu proje; iOS, Android ve Web platformlarında tek kod tabanıyla çalışan, Ex
 - Görevi tamamlamadan önce `npx tsc --noEmit` ve `npm test` komutlarının hatasız geçtiğini doğrula.
 
 # Git İş Akışı
+- Kodda herhangi bir değişiklik yapmadan önce her zaman GitHub'daki son sürümü çek (`git fetch origin` ve ardından `main`'i çalışılan dala al, örn. `git merge origin/main`). Değişikliği bu güncel sürümün üzerine yap. PR açmadan hemen önce de tekrar çek; arada `main` değiştiyse önce birleştir (proje sahibinin kalıcı talimatı).
 - Doğrudan `main` dalına (branch) commit atma; `feat/kisa-aciklama` veya `fix/kisa-aciklama` formatında yeni dal aç.
 - Commit mesajlarında Conventional Commits standardını kullan (örn. `feat: material 3 kart bileşeni eklendi`, `fix: web yan menü taşması çözüldü`).
 - Değişiklikleri tek devasa commit yerine küçük, anlamlı parçalara bölerek commit'le.
