@@ -40,5 +40,25 @@ yarn-error.*
 /ios
 /android
 
-# env
+# env: gerçek anahtarlar asla repoya girmez; yalnız örnek dosya paylaşılır
 .env
+.env.*
+!.env.example
+
+# Supabase CLI yerel durumu (proje bağlantı bilgileri içerir)
+supabase/.temp/
+supabase/.branches/
+supabase/.env
+
+# servis hesabı / imzalama anahtarları
+*service-account*.json
+*.keystore
+credentials.json
+
+# Claude Code kişisel ayarları (paylaşılan kurallar CLAUDE.md'de kalır)
+.claude/settings.local.json
+CLAUDE.local.md
+
+# test kapsamı ve loglar
+coverage/
+*.log

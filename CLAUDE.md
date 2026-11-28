@@ -61,6 +61,7 @@ Bu proje; iOS, Android ve Web platformlarında tek kod tabanıyla çalışan, Ex
 - Her değişiklik için `main` dalına bir Pull Request aç ve testler geçtikten sonra PR'ı `main`'e merge et (proje sahibinin kalıcı talimatı; ayrıca onay isteme).
 
 # Güvenlik Kuralları
+- Bu depo GitHub'da **herkese açık (public)**. Repoya ve commit geçmişine giren her şeyi herkes görebilir. Gizli anahtar, gerçek müşteri verisi ya da kişisel bilgi commit'leme. Yeni bir gizli dosya türü eklenirse önce `.gitignore`'a ekle.
 - Tüm veritabanı tablolarında **Row Level Security (RLS)** politikalarını aktif et; kullanıcıların kendi `plan_tier` alanlarını istemciden doğrudan değiştirmesini RLS ile engelle.
 - Supabase oturum jetonlarını mobil cihazlarda `expo-secure-store`, web'de güvenli depolama adaptörü ile sakla.
 - Ortam değişkenlerinde yalnızca `EXPO_PUBLIC_SUPABASE_URL` ve `EXPO_PUBLIC_SUPABASE_ANON_KEY` anahtarlarını istemci tarafında kullan; `SERVICE_ROLE_KEY` anahtarını asla istemci koduna veya repoya ekleme.
