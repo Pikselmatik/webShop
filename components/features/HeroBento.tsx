@@ -34,6 +34,8 @@ export type HeroBentoProps = {
   access: PriceAccess;
   featured: ProductWithCategory[];
   categories: Category[];
+  /** Öne çıkan kategori kutusunda gösterilecek kategori (en popüler) */
+  highlight?: Category;
   productCount: number;
 };
 
@@ -42,10 +44,10 @@ export type HeroBentoProps = {
  * (kampanya / indirim uydurulmaz): öne çıkan ürün görselleri, öne çıkan kategori ve
  * kullanıcının üyelik durumuna göre bir çağrı kutusu.
  */
-export function HeroBento({ access, featured, categories, productCount }: HeroBentoProps) {
+export function HeroBento({ access, featured, categories, highlight: preferred, productCount }: HeroBentoProps) {
   const { wide, contentWidth } = useAppLayout();
   const images = featured.map((p) => p.image_url).filter((u): u is string => !!u);
-  const highlight = categories.find((c) => c.image_url) ?? categories[0];
+  const highlight = preferred ?? categories.find((c) => c.image_url) ?? categories[0];
   const roomy = contentWidth >= ROOMY_WIDTH;
   // Telefonda küçük kutular daha sade: küçük başlık, görselsiz.
   const smallTitle = wide ? 'headline-small' : 'title-large';

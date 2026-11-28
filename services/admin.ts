@@ -1,10 +1,11 @@
+import { z } from 'zod';
+
 import type { Enums } from '@/types/database.types';
 
-import { pageRange, type Page } from './catalog';
+import { pageRange, sanitizeSearch, type Page } from './catalog';
 import { toServiceError } from './errors';
 import type { Profile } from './profile';
 import { supabase } from './supabase';
-
 
 /** Yönetici ürün düzenleme işlemleri. Yetki RLS ile veritabanında kontrol edilir. */
 export async function updateProduct(
@@ -24,30 +25,149 @@ export async function updateProductPrice(productId: string, price: number): Prom
 }
 
 export type ApprovalStatus = Enums<'approval_status'>;
+export type UserRole = Enums<'user_role'>;
 export const APPROVAL_STATUSES: ApprovalStatus[] = ['pending', 'approved', 'rejected'];
+export const USER_ROLES: UserRole[] = ['customer', 'sales_rep', 'admin'];
 
-/** Yönetici: üye listesi (onay durumuna göre, en yeni önce, sayfalı). */
-export async function listCustomers({
+export const roleLabels: Record<UserRole, string> = {
+  customer: 'Müşteri',
+  sales_rep: 'Satış temsilcisi',
+  admin: 'Yönetici',
+};
+
+export type MemberQuery = {
+  role?: UserRole;
+  status?: ApprovalStatus;
+  /** Yalnız bu temsilciye atanmış müşteriler */
+  salesRepId?: string;
+  search?: string;
+  page?: number;
+  pageSize?: number;
+};
+
+/** Yönetici: üye listesi (rol / onay durumu / temsilci / arama filtreli, en yeni önce, sayfalı). */
+export async function listMembers({
+  role,
   status,
+  salesRepId,
+  search,
   page = 0,
   pageSize = 20,
-}: { status?: ApprovalStatus; page?: number; pageSize?: number } = {}): Promise<Page<Profile>> {
+}: MemberQuery = {}): Promise<Page<Profile>> {
   const [from, to] = pageRange(page, pageSize);
   let query = supabase
     .from('profiles')
     .select('*', { count: 'exact' })
-    .eq('role', 'customer')
     .order('created_at', { ascending: false })
     .range(from, to);
+  if (role) query = query.eq('role', role);
   if (status) query = query.eq('approval_status', status);
+  if (salesRepId) query = query.eq('sales_rep_id', salesRepId);
+  const term = search ? sanitizeSearch(search) : '';
+  if (term) query = query.or(`full_name.ilike.%${term}%,phone.ilike.%${term}%,account_code.ilike.%${term}%`);
   const { data, error, count } = await query;
   if (error) throw toServiceError(error);
   const total = count ?? data.length;
   return { items: data, total, page, pageSize, hasMore: from + data.length < total };
 }
 
+/** Geriye dönük uyumluluk: yalnız müşteriler. */
+export function listCustomers(q: Omit<MemberQuery, 'role'> = {}): Promise<Page<Profile>> {
+  return listMembers({ ...q, role: 'customer' });
+}
+
+/** Yönetici: satış temsilcileri (atama seçimi için; temsilci sayısı küçüktür). */
+export async function listSalesReps(): Promise<Profile[]> {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('role', 'sales_rep')
+    .order('full_name', { ascending: true })
+    .range(0, 99);
+  if (error) throw toServiceError(error);
+  return data;
+}
+
 /** Yönetici: üyeyi onaylar veya reddeder (veritabanında set_customer_approval). */
 export async function setCustomerApproval(userId: string, status: ApprovalStatus): Promise<void> {
   const { error } = await supabase.rpc('set_customer_approval', { p_user_id: userId, p_status: status });
   if (error) throw toServiceError(error);
+}
+
+/**
+ * Yönetici: kullanıcının rolünü değiştirir. Veritabanı kuralları: personel olan kullanıcının temsilci
+ * ataması kalkar; temsilcilikten çıkan kişinin müşterileri temsilcisiz kalır.
+ */
+export async function setMemberRole(userId: string, role: UserRole): Promise<void> {
+  const values =
+    role === 'customer' ? { role } : { role, approval_status: 'approved' as const, approved_at: new Date().toISOString() };
+  const { error } = await supabase.from('profiles').update(values).eq('id', userId);
+  if (error) throw toServiceError(error);
+}
+
+/** Yönetici: müşteriye satış temsilcisi atar (null: atamayı kaldırır). */
+export async function assignSalesRep(customerId: string, salesRepId: string | null): Promise<void> {
+  const { error } = await supabase.from('profiles').update({ sales_rep_id: salesRepId }).eq('id', customerId);
+  if (error) throw toServiceError(error);
+}
+
+/** Yönetici: kategoriyi "popüler" olarak sabitler / kaldırır. */
+export async function setCategoryFeatured(categoryId: string, featured: boolean): Promise<void> {
+  const { error } = await supabase.from('categories').update({ is_featured: featured }).eq('id', categoryId);
+  if (error) throw toServiceError(error);
+}
+
+export type CategoryStats = { categoryId: string; unitsSold: number; revenue: number; orderCount: number };
+
+/** Yönetici: kategori bazında son 90 günün satışları. */
+export async function getCategoryStats(): Promise<Record<string, CategoryStats>> {
+  const { data, error } = await supabase.rpc('admin_category_stats');
+  if (error) throw toServiceError(error);
+  return Object.fromEntries(
+    (data ?? []).map((r) => [
+      r.category_id,
+      {
+        categoryId: r.category_id,
+        unitsSold: Number(r.units_sold),
+        revenue: Number(r.revenue),
+        orderCount: Number(r.order_count),
+      },
+    ]),
+  );
+}
+
+const num = z.coerce.number();
+
+export const dashboardSchema = z.object({
+  revenue_30d: num,
+  revenue_prev_30d: num,
+  orders_30d: num,
+  open_orders: num,
+  pending_orders: num,
+  pending_approvals: num,
+  customers: num,
+  sales_reps: num,
+  low_stock: num,
+  daily: z.array(z.object({ day: z.string(), revenue: num, orders: num })),
+  top_products: z.array(z.object({ product_id: z.string(), name: z.string(), units: num, revenue: num })),
+  reps: z.array(
+    z.object({ id: z.string(), full_name: z.string(), customers: num, revenue: num, orders: num }),
+  ),
+});
+
+export type Dashboard = z.infer<typeof dashboardSchema>;
+
+/** Yönetici genel bakış paneli (veritabanında admin_dashboard). */
+export async function getDashboard(): Promise<Dashboard> {
+  const { data, error } = await supabase.rpc('admin_dashboard');
+  if (error) throw toServiceError(error);
+  const parsed = dashboardSchema.safeParse(data);
+  if (!parsed.success) throw toServiceError({ message: 'Panel verisi okunamadı' });
+  return parsed.data;
+}
+
+/** Bu dönemin önceki döneme göre değişimi (%); önceki dönem 0 ise null. */
+export function percentChange(current: number, previous: number): number | null {
+  if (!previous) return null;
+  return Math.round(((current - previous) / previous) * 100);
 }

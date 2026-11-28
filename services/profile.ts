@@ -31,8 +31,20 @@ export const approvalStatusLabels: Record<Profile['approval_status'], string> = 
   rejected: 'Reddedildi',
 };
 
-/** Fiyat görme ve sipariş verme yetkisi: yönetici onaylı müşteri veya yönetici. */
+/** Fiyat görme ve sipariş verme yetkisi: yönetici onaylı müşteri, yönetici veya satış temsilcisi. */
 export function isApprovedProfile(profile: Pick<Profile, 'role' | 'approval_status'> | null): boolean {
   if (!profile) return false;
-  return profile.role === 'admin' || profile.approval_status === 'approved';
+  return profile.role === 'admin' || profile.role === 'sales_rep' || profile.approval_status === 'approved';
+}
+
+/** Satış temsilcisi: kendisine atanmış müşteriler (RLS yalnız bunları döndürür). */
+export async function listMyCustomers(salesRepId: string): Promise<Profile[]> {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('sales_rep_id', salesRepId)
+    .order('full_name', { ascending: true })
+    .range(0, 199);
+  if (error) throw toServiceError(error);
+  return data;
 }

@@ -10,7 +10,7 @@ import { useIsWide } from '@/hooks/useIsWide';
 import { usePriceAccess } from '@/hooks/usePriceAccess';
 import { usePrices } from '@/hooks/usePrices';
 import { useProductList } from '@/hooks/useProductList';
-import { listCategories, listProducts } from '@/services/catalog';
+import { listCategories, listPopularCategories, listProducts } from '@/services/catalog';
 
 export default function StoreScreen() {
   const wide = useIsWide();
@@ -25,6 +25,7 @@ export default function StoreScreen() {
   }, [search]);
 
   const categories = useAsync(listCategories, []);
+  const popular = useAsync(() => listPopularCategories(1), []);
   const list = useProductList({ categoryId: categoryId ?? undefined, search: debounced });
   const ids = useMemo(() => list.products.map((p) => p.id), [list.products]);
   const { prices } = usePrices(ids);
@@ -70,6 +71,7 @@ export default function StoreScreen() {
                 access={access}
                 featured={featured.data?.items ?? []}
                 categories={categoryList}
+                highlight={popular.data?.[0]}
                 productCount={list.total}
               />
             ) : null}

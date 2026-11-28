@@ -32,16 +32,34 @@ export async function placeOrder(items: PlaceOrderItem[], note?: string): Promis
   return data;
 }
 
+/**
+ * Satış temsilcisi atanmış müşterisi adına (yönetici herhangi bir müşteri adına) sipariş verir.
+ * Yetki ve müşteri onayı veritabanında kontrol edilir; siparişi giren kişi created_by'a yazılır.
+ */
+export async function placeOrderForCustomer(customerId: string, items: PlaceOrderItem[], note?: string): Promise<string> {
+  if (items.length === 0) throw toServiceError({ message: 'Sepet boş' });
+  const { data, error } = await supabase.rpc('place_order_for_customer', {
+    p_customer_id: customerId,
+    p_items: items.map((i) => ({ product_id: i.productId, quantity: i.quantity })),
+    p_note: note ?? undefined,
+  });
+  if (error) throw toServiceError(error);
+  return data;
+}
+
+export type OrderWithCreator = Order & { creator: { full_name: string; role: Enums<'user_role'> } | null };
+
 export async function listOrders({
   page = 0,
   pageSize = 20,
   status,
-}: { page?: number; pageSize?: number; status?: OrderStatus } = {}): Promise<Page<Order>> {
-  // RLS: müşteri yalnız kendi siparişlerini, yönetici tüm siparişleri görür.
+}: { page?: number; pageSize?: number; status?: OrderStatus } = {}): Promise<Page<OrderWithCreator>> {
+  // RLS: müşteri yalnız kendi siparişlerini, temsilci kendi girdiklerini ve müşterilerininkini,
+  // yönetici tümünü görür. Siparişi gireni (creator) yalnız yetkili olan görür; diğerlerinde null.
   const [from, to] = pageRange(page, pageSize);
   let query = supabase
     .from('orders')
-    .select('*', { count: 'exact' })
+    .select('*, creator:profiles!orders_created_by_fkey(full_name, role)', { count: 'exact' })
     .order('created_at', { ascending: false })
     .range(from, to);
   if (status) query = query.eq('status', status);

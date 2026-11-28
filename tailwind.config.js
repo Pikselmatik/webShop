@@ -6,7 +6,7 @@ const path = require('path');
 const themeSource = fs.readFileSync(path.join(__dirname, 'constants/theme.ts'), 'utf8');
 
 const tokenBlock = themeSource.match(/export const tokenNames = \[([\s\S]*?)\] as const/)[1];
-const tokenNames = [...tokenBlock.matchAll(/'([a-z-]+)'/g)].map((m) => m[1]);
+const tokenNames = [...tokenBlock.matchAll(/'([a-z0-9-]+)'/g)].map((m) => m[1]);
 
 const colors = Object.fromEntries(
   tokenNames.map((name) => [name, `rgb(var(--color-${name}) / <alpha-value>)`]),

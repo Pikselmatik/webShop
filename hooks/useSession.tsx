@@ -11,6 +11,8 @@ type SessionContextValue = {
   /** Oturum ve (varsa) profil yüklenene kadar true */
   isSignedIn: boolean;
   isAdmin: boolean;
+  /** Sahada müşteri adına sipariş alan satış temsilcisi */
+  isSalesRep: boolean;
   /** Yönetici onaylı müşteri (veya yönetici): fiyat görebilir ve sipariş verebilir */
   isApproved: boolean;
   approvalStatus: Profile['approval_status'] | null;
@@ -78,6 +80,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       loading: loading || profileLoading,
       isSignedIn: session !== null,
       isAdmin: profile?.role === 'admin',
+      isSalesRep: profile?.role === 'sales_rep',
       isApproved: isApprovedProfile(profile),
       approvalStatus: profile?.approval_status ?? null,
       profileComplete: isProfileComplete(profile),

@@ -29,6 +29,16 @@ export async function listCategories(): Promise<Category[]> {
   return data;
 }
 
+/**
+ * Popüler kategoriler: yöneticinin işaretledikleri önce, kalanı son 90 günün satışına göre
+ * (veritabanında popular_categories). Satış rakamları istemciye gelmez.
+ */
+export async function listPopularCategories(limit = 5): Promise<Category[]> {
+  const { data, error } = await supabase.rpc('popular_categories', { p_limit: limit });
+  if (error) throw toServiceError(error);
+  return data ?? [];
+}
+
 export async function getCategoryBySlug(slug: string): Promise<Category | null> {
   const { data, error } = await supabase.from('categories').select('*').eq('slug', slug).maybeSingle();
   if (error) throw toServiceError(error);
