@@ -85,6 +85,33 @@ describe('ProductCard hızlı sepete ekleme', () => {
   });
 });
 
+describe('ProductCard sepetteki adet', () => {
+  it('sepetteki adedi gösterir ve karttan değiştirmeye izin verir', async () => {
+    const onSet = jest.fn();
+    await render(
+      <ProductCard
+        product={product}
+        access="approved"
+        price={{ price: 49.9, currency: 'TRY' }}
+        onAdd={jest.fn()}
+        cartQuantity={3}
+        onSetQuantity={onSet}
+      />,
+    );
+    expect(screen.getByText('Sepette 3')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /sepete ekle/ })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Artır' }));
+    expect(onSet).toHaveBeenLastCalledWith(4);
+    await fireEvent.press(screen.getByRole('button', { name: 'Azalt' }));
+    expect(onSet).toHaveBeenLastCalledWith(2);
+  });
+
+  it('sepette değilse adet etiketi göstermez', async () => {
+    await render(<ProductCard product={product} access="approved" price={{ price: 49.9, currency: 'TRY' }} onAdd={jest.fn()} />);
+    expect(screen.queryByText(/Sepette/)).toBeNull();
+  });
+});
+
 describe('PromoTile', () => {
   it('basılınca yönlendirme fonksiyonunu çağırır', async () => {
     const onPress = jest.fn();

@@ -7,6 +7,7 @@ import { IconButton, Pill, Text } from '@/components/ui';
 import type { ProductWithCategory } from '@/services/catalog';
 
 import { PriceTag, type PriceAccess } from './PriceTag';
+import { QuantityStepper } from './QuantityStepper';
 
 export const LOW_STOCK = 20;
 
@@ -16,13 +17,17 @@ export type ProductCardProps = {
   price?: { price: number; currency: string };
   /** Verilirse onaylı müşteriye karttan hızlı "sepete ekle" butonu gösterilir. */
   onAdd?: () => void;
+  /** Bu üründen sepette kaç adet var (0 / yok: sepette değil) */
+  cartQuantity?: number;
+  /** Sepetteki adedi değiştir; 0 ürünü sepetten çıkarır */
+  onSetQuantity?: (quantity: number) => void;
 };
 
 /**
  * Ürün kartı: yumuşak gri zemin üzerinde büyük görsel, altında ad, fiyat ve
  * yuvarlak "sepete ekle" butonu.
  */
-export function ProductCard({ product, access, price, onAdd }: ProductCardProps) {
+export function ProductCard({ product, access, price, onAdd, cartQuantity = 0, onSetQuantity }: ProductCardProps) {
   const [added, setAdded] = useState(false);
   useEffect(() => {
     if (!added) return undefined;
@@ -33,6 +38,7 @@ export function ProductCard({ product, access, price, onAdd }: ProductCardProps)
   const outOfStock = product.stock <= 0;
   const lowStock = !outOfStock && product.stock < LOW_STOCK;
   const canAdd = access === 'approved' && !!price && !outOfStock && !!onAdd;
+  const inCart = cartQuantity > 0;
 
   return (
     <View className="flex-1">
@@ -55,6 +61,11 @@ export function ProductCard({ product, access, price, onAdd }: ProductCardProps)
               <Pill label={outOfStock ? 'Tükendi' : 'Son ürünler'} tone={outOfStock ? 'dark' : 'surface'} />
             </View>
           ) : null}
+          {inCart ? (
+            <View className="absolute bottom-3 left-3">
+              <Pill label={`Sepette ${cartQuantity}`} tone="primary" icon="shopping-bag" />
+            </View>
+          ) : null}
         </View>
         <View className="gap-1 px-1 pt-3">
           {product.category ? (
@@ -71,7 +82,7 @@ export function ProductCard({ product, access, price, onAdd }: ProductCardProps)
         <View className="flex-1">
           <PriceTag access={access} price={price} unit={product.unit} compact />
         </View>
-        {canAdd ? (
+        {canAdd && !(inCart && onSetQuantity) ? (
           <IconButton
             icon={added ? 'check' : 'add'}
             variant={added ? 'dark' : 'filled'}
@@ -83,6 +94,17 @@ export function ProductCard({ product, access, price, onAdd }: ProductCardProps)
           />
         ) : null}
       </View>
+      {inCart && onSetQuantity ? (
+        <View className="px-1 pt-2">
+          <QuantityStepper
+            value={cartQuantity}
+            min={0}
+            max={Math.max(cartQuantity, product.stock)}
+            onChange={onSetQuantity}
+            className="w-full justify-between"
+          />
+        </View>
+      ) : null}
     </View>
   );
 }

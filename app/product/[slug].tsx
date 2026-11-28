@@ -16,7 +16,7 @@ import { getProductBySlug } from '@/services/catalog';
 export default function ProductScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const access = usePriceAccess();
-  const { add } = useCart();
+  const { items, add } = useCart();
   const wide = useIsWide();
   const product = useAsync(() => getProductBySlug(slug), [slug]);
   const { prices } = usePrices(product.data ? [product.data.id] : []);
@@ -30,6 +30,7 @@ export default function ProductScreen() {
   const outOfStock = p.stock <= 0;
   const lowStock = !outOfStock && p.stock < LOW_STOCK;
   const category = p.category;
+  const inCartQty = items.find((i) => i.productId === p.id)?.quantity ?? 0;
 
   return (
     <Screen>
@@ -72,6 +73,9 @@ export default function ProductScreen() {
 
           <Card variant="filled" className="gap-4 p-6">
             <PriceTag access={access} price={prices[p.id]} unit={p.unit} size="large" />
+            {inCartQty > 0 ? (
+              <Pill label={`Sepetinizde ${inCartQty} ${p.unit}`} tone="primary" icon="shopping-bag" />
+            ) : null}
             {access === 'approved' ? (
               <View className="gap-3">
                 <View className="flex-row flex-wrap items-center gap-3">
