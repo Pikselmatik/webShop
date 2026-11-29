@@ -149,3 +149,12 @@ describe('columnsForWidth', () => {
     expect(columnsForWidth(1200)).toBe(4);
   });
 });
+
+describe('parsePct', () => {
+  it('virgüllü yüzdeyi okur, boşu 0, metni NaN sayar', () => {
+    const { parsePct } = jest.requireActual<typeof import('@/components/features/OrderStatusManager')>('@/components/features/OrderStatusManager');
+    expect(parsePct('3,5')).toBe(3.5);
+    expect(parsePct(' ')).toBe(0);
+    expect(parsePct('abc')).toBeNaN();
+  });
+});

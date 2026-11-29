@@ -49,6 +49,8 @@ export type Database = {
       }
       order_items: {
         Row: {
+          list_price: number
+          discount_pct: number
           id: string
           line_total: number
           order_id: string
@@ -58,6 +60,8 @@ export type Database = {
           unit_price: number
         }
         Insert: {
+          list_price: number
+          discount_pct?: number
           id?: string
           line_total: number
           order_id: string
@@ -67,6 +71,8 @@ export type Database = {
           unit_price: number
         }
         Update: {
+          list_price?: number
+          discount_pct?: number
           id?: string
           line_total?: number
           order_id?: string
@@ -94,6 +100,8 @@ export type Database = {
       }
       orders: {
         Row: {
+          discount_pct: number
+          discount_by: string | null
           account_code: string | null
           created_at: string
           created_by: string | null
@@ -111,6 +119,8 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          discount_pct?: number
+          discount_by?: string | null
           account_code?: string | null
           created_at?: string
           created_by?: string | null
@@ -128,6 +138,8 @@ export type Database = {
           user_id: string
         }
         Update: {
+          discount_pct?: number
+          discount_by?: string | null
           account_code?: string | null
           created_at?: string
           created_by?: string | null
@@ -272,6 +284,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          max_discount_pct: number
           account_code: string | null
           address: string
           approval_status: Database["public"]["Enums"]["approval_status"]
@@ -289,6 +302,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          max_discount_pct?: number
           account_code?: string | null
           address?: string
           approval_status?: Database["public"]["Enums"]["approval_status"]
@@ -306,6 +320,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          max_discount_pct?: number
           account_code?: string | null
           address?: string
           approval_status?: Database["public"]["Enums"]["approval_status"]
@@ -425,6 +440,14 @@ export type Database = {
         Returns: string
       }
       can_manage_order: { Args: { p_order_id: string }; Returns: boolean }
+      confirm_order_with_discounts: {
+        Args: { p_item_discounts?: Json; p_order_discount?: number; p_order_id: string }
+        Returns: Database["public"]["Enums"]["order_status"]
+      }
+      decide_discount_approval: {
+        Args: { p_approve: boolean; p_order_id: string }
+        Returns: undefined
+      }
       has_permission: { Args: { p_permission: string }; Returns: boolean }
       is_admin: { Args: never; Returns: boolean }
       member_email: { Args: { p_user_id: string }; Returns: string }
@@ -478,6 +501,7 @@ export type Database = {
       approval_status: "pending" | "approved" | "rejected"
       order_status:
         | "pending"
+        | "awaiting_approval"
         | "confirmed"
         | "shipped"
         | "delivered"
@@ -612,6 +636,7 @@ export const Constants = {
       approval_status: ["pending", "approved", "rejected"],
       order_status: [
         "pending",
+        "awaiting_approval",
         "confirmed",
         "shipped",
         "delivered",

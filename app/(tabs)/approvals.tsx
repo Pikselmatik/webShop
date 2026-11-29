@@ -6,7 +6,7 @@ import { OrderStatusChip } from '@/components/features';
 import { PageHeader } from '@/components/layout';
 import { Banner, Button, EmptyState, Loading, Pill, PressableCard, Screen, Text } from '@/components/ui';
 import { useAsync } from '@/hooks/useAsync';
-import { bumpCatalogVersion } from '@/hooks/useDataVersion';
+import { bumpCatalogVersion, bumpOrdersVersion, useOrdersVersion } from '@/hooks/useDataVersion';
 import { useSession } from '@/hooks/useSession';
 import { formatDate, formatPrice } from '@/services/format';
 import { listOrders, setOrderStatus } from '@/services/orders';
@@ -19,9 +19,10 @@ export default function ApprovalsScreen() {
   const { can, session } = useSession();
   const allowed = can('orders.update_status');
   const [page, setPage] = useState(0);
+  const version = useOrdersVersion();
   const orders = useAsync(
     () => (allowed ? listOrders({ status: 'pending', page }) : Promise.resolve(null)),
-    [allowed, page, session?.user.id],
+    [allowed, page, session?.user.id, version],
   );
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -41,6 +42,8 @@ export default function ApprovalsScreen() {
     try {
       await setOrderStatus(id, status);
       orders.reload();
+      bumpOrdersVersion();
+      // İptalde stok değişir; mağaza listeleri de yenilensin.
       bumpCatalogVersion();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Güncellenemedi');

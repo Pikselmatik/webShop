@@ -14,6 +14,7 @@ import {
   percentChange,
   setCategoryFeatured,
   getMemberEmail,
+  setDiscountLimit,
   setMemberRole,
   updateCustomerCard,
 } from '@/services/admin';
@@ -189,5 +190,17 @@ describe('popüler kategoriler ve temsilci siparişi', () => {
   it('satış temsilcisi fiyat görebilir', () => {
     expect(isApprovedProfile({ role: 'sales_rep', approval_status: 'pending' })).toBe(true);
     expect(isApprovedProfile({ role: 'customer', approval_status: 'pending' })).toBe(false);
+  });
+});
+
+describe('setDiscountLimit', () => {
+  it('temsilcinin iskonto limitini kaydeder; geçersiz oranda istek atmaz', async () => {
+    const q = createQueryMock({ data: null, error: null });
+    mockFrom.mockReturnValue(q.builder);
+    await setDiscountLimit('r1', 5.555);
+    expect(q.calls.find(([m]) => m === 'update')?.[1][0]).toEqual({ max_discount_pct: 5.56 });
+    mockFrom.mockClear();
+    await expect(setDiscountLimit('r1', 100)).rejects.toThrow('0 ile 99');
+    expect(mockFrom).not.toHaveBeenCalled();
   });
 });

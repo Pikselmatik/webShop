@@ -25,3 +25,27 @@ export function getCatalogVersion(): number {
 export function useCatalogVersion(): number {
   return useSyncExternalStore(subscribe, getCatalogVersion, getCatalogVersion);
 }
+
+/**
+ * Sipariş verisi değişti sinyali (onay, iptal, iskonto kararı, yeni sipariş). Bildirim sayaçları
+ * (`useNotifications`) ve sipariş listeleri bununla hemen yenilenir; aksi hâlde sayaç dakikalık
+ * yenilemeye kadar eski değerde kalıyordu.
+ */
+let ordersVersion = 0;
+const orderListeners = new Set<() => void>();
+
+export function bumpOrdersVersion(): void {
+  ordersVersion += 1;
+  orderListeners.forEach((l) => l());
+}
+
+function subscribeOrders(listener: () => void): () => void {
+  orderListeners.add(listener);
+  return () => orderListeners.delete(listener);
+}
+
+const getOrdersVersion = () => ordersVersion;
+
+export function useOrdersVersion(): number {
+  return useSyncExternalStore(subscribeOrders, getOrdersVersion, getOrdersVersion);
+}
