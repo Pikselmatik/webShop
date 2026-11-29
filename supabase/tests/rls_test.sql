@@ -257,6 +257,77 @@ begin
 end $$;
 reset role;
 
+-- 5c) İskonto: yönetici temsilci limitini tanımlar; limit içi onaylanır, aşan yönetici onayına gider
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000004';
+do $$ begin
+  begin
+    update public.profiles set max_discount_pct = 50 where id = '00000000-0000-0000-0000-000000000004';
+    raise exception 'temsilci kendi limitini değiştirememeli';
+  exception when insufficient_privilege then null; end;
+end $$;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000003';
+update public.profiles set max_discount_pct = 5 where id = '00000000-0000-0000-0000-000000000004';
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000005';
+do $$
+declare v_pid uuid;
+begin
+  select id into v_pid from public.products where sku = 'KRT-001';
+  perform public.place_order(jsonb_build_array(jsonb_build_object('product_id', v_pid, 'quantity', 10)), 'Bayi 3');
+  perform public.place_order(jsonb_build_array(jsonb_build_object('product_id', v_pid, 'quantity', 10)), 'Bayi 4');
+  perform public.place_order(jsonb_build_array(jsonb_build_object('product_id', v_pid, 'quantity', 10)), 'Bayi 5');
+end $$;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000004';
+do $$
+declare v_o3 uuid; v_o4 uuid; v_o5 uuid; v_list numeric; v_item uuid;
+begin
+  select id into v_o3 from public.orders where note = 'Bayi 3';
+  select id into v_o4 from public.orders where note = 'Bayi 4';
+  select id into v_o5 from public.orders where note = 'Bayi 5';
+  select id, list_price into v_item, v_list from public.order_items where order_id = v_o3;
+  if public.confirm_order_with_discounts(v_o3, jsonb_build_object(v_item::text, 3), 0) <> 'confirmed' then
+    raise exception 'limit içi iskonto doğrudan onaylanmalı';
+  end if;
+  if (select total from public.orders where id = v_o3) <> round(round(v_list * 0.97, 2) * 10, 2) then
+    raise exception 'ürün iskontosu toplama yansımalı';
+  end if;
+  if public.confirm_order_with_discounts(v_o4, '{}'::jsonb, 8) <> 'awaiting_approval' then
+    raise exception 'limit aşan fatura altı iskonto yönetici onayına gitmeli';
+  end if;
+  select id into v_item from public.order_items where order_id = v_o5;
+  if public.confirm_order_with_discounts(v_o5, jsonb_build_object(v_item::text, 10), 0) <> 'awaiting_approval' then
+    raise exception 'limit aşan ürün iskontosu yönetici onayına gitmeli';
+  end if;
+  if (public.my_notifications() ->> 'pending_orders')::int <> 0 then raise exception 'onaya gidenler temsilcide beklememeli'; end if;
+  begin
+    perform public.decide_discount_approval(v_o4, true);
+    raise exception 'temsilci iskontoyu kendisi onaylayamamalı';
+  exception when insufficient_privilege then null; end;
+  begin
+    perform public.confirm_order_with_discounts(v_o3, '{}'::jsonb, 0);
+    raise exception 'sonuçlanmış sipariş yeniden onaylanmamalı';
+  exception when invalid_parameter_value then null; end;
+end $$;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000003';
+do $$
+declare v_o4 uuid; v_o5 uuid;
+begin
+  select id into v_o4 from public.orders where note = 'Bayi 4';
+  select id into v_o5 from public.orders where note = 'Bayi 5';
+  if (public.my_notifications() ->> 'pending_discount_approvals')::int <> 2 then raise exception 'yönetici 2 iskonto onayı görmeli'; end if;
+  perform public.decide_discount_approval(v_o4, true);
+  if (select status from public.orders where id = v_o4) <> 'confirmed' then raise exception 'onaylanan iskonto siparişi onaylamalı'; end if;
+  if (select discount_pct from public.orders where id = v_o4) <> 8 then raise exception 'fatura altı iskonto korunmalı'; end if;
+  perform public.decide_discount_approval(v_o5, false);
+  if (select status from public.orders where id = v_o5) <> 'pending' then raise exception 'reddedilen sipariş temsilciye dönmeli'; end if;
+  if (select total from public.orders where id = v_o5) <> (select list_price * 10 from public.order_items where order_id = v_o5) then
+    raise exception 'red iskontoyu sıfırlamalı';
+  end if;
+end $$;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000004';
+select public.set_order_status((select id from public.orders where note = 'Bayi 5'), 'cancelled');
+reset role;
+
 -- Yönetici sipariş durumunu değiştiremez (yalnız temsilci)
 set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000003';
@@ -291,7 +362,7 @@ set local request.jwt.claim.sub = '00000000-0000-0000-0000-000000000003';
 do $$ declare v jsonb; begin
   v := public.admin_dashboard();
   if (v ->> 'sales_reps')::int <> 1 then raise exception 'panel temsilci sayısı yanlış'; end if;
-  if (v ->> 'orders_30d')::int <> 4 then raise exception 'panel sipariş sayısı yanlış'; end if;
+  if (v ->> 'orders_30d')::int <> 7 then raise exception 'panel sipariş sayısı yanlış'; end if;
   if jsonb_array_length(v -> 'daily') <> 30 then raise exception 'panel 30 günlük seri dönmeli'; end if;
   if (select count(*) from public.admin_category_stats()) <> (select count(*) from public.categories) then
     raise exception 'her kategori için istatistik olmalı';
