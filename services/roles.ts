@@ -23,6 +23,7 @@ export const PERMISSIONS = {
   viewAssigned: 'orders.view_assigned',
   updateStatus: 'orders.update_status',
   ordersViewAll: 'orders.view_all',
+  approveDiscounts: 'orders.approve_discounts',
   membersView: 'members.view',
   membersApprove: 'members.approve',
   membersManage: 'members.manage',
@@ -126,10 +127,11 @@ export async function getMyPermissions(): Promise<string[]> {
 const notificationsSchema = z.object({
   pending_members: z.coerce.number().default(0),
   pending_orders: z.coerce.number().default(0),
+  pending_discount_approvals: z.coerce.number().default(0),
 });
 export type Notifications = z.infer<typeof notificationsSchema>;
 
-/** İzinlere göre bekleyen işler: onay bekleyen üye, durum talebi, onayda bekleyen sipariş. */
+/** İzinlere göre bekleyen işler: onay bekleyen üye, temsilcinin onayındaki sipariş, yönetici onayındaki iskonto. */
 export async function getNotifications(): Promise<Notifications> {
   const { data, error } = await supabase.rpc('my_notifications');
   if (error) throw toServiceError(error);

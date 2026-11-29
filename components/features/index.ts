@@ -1,7 +1,7 @@
 export { CategoryChips } from './CategoryChips';
 export { HeroBento, SectionTitle } from './HeroBento';
 export { OrderStatusChip } from './OrderStatusChip';
-export { OrderStatusManager } from './OrderStatusManager';
+export { DiscountApprovalCard, OrderStatusManager, parsePct } from './OrderStatusManager';
 export { PriceTag, priceAccess, type PriceAccess } from './PriceTag';
 export { LOW_STOCK, ProductCard } from './ProductCard';
 export { columnsForWidth, ProductGrid } from './ProductGrid';

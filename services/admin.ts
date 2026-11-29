@@ -113,6 +113,16 @@ export async function setMemberRole(userId: string, role: UserRole): Promise<voi
   if (error) throw toServiceError(error);
 }
 
+/** Yönetici: temsilcinin uygulayabileceği azami iskonto oranı (%). */
+export async function setDiscountLimit(userId: string, pct: number): Promise<void> {
+  if (!Number.isFinite(pct) || pct < 0 || pct >= 100) throw toServiceError({ message: 'İskonto limiti 0 ile 99 arasında olmalı' });
+  const { error } = await supabase
+    .from('profiles')
+    .update({ max_discount_pct: Math.round(pct * 100) / 100 })
+    .eq('id', userId);
+  if (error) throw toServiceError(error);
+}
+
 /** Yönetici: müşteriye satış temsilcisi atar (null: atamayı kaldırır). */
 export async function assignSalesRep(customerId: string, salesRepId: string | null): Promise<void> {
   const { error } = await supabase.from('profiles').update({ sales_rep_id: salesRepId }).eq('id', customerId);

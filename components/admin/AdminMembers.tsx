@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
-import { Avatar, Banner, Button, Card, Chip, ChipRow, Loading, Pill, SearchField, Text } from '@/components/ui';
+import { Avatar, Banner, Button, Card, Chip, ChipRow, Loading, Pill, SearchField, Text, TextField } from '@/components/ui';
 import { useAsync } from '@/hooks/useAsync';
 import { useSession } from '@/hooks/useSession';
 import {
@@ -12,6 +12,7 @@ import {
   listSalesReps,
   roleLabel,
   setCustomerApproval,
+  setDiscountLimit,
   setMemberRole,
   type ApprovalStatus,
   type UserRole,
@@ -154,6 +155,7 @@ export function AdminMembers({ mode = 'customers' }: { mode?: 'customers' | 'sta
             roles={(roles.data ?? []).filter((x) => x.key !== 'customer' && (x.key !== 'admin' || isAdmin))}
             roleNames={roleNames}
             onAssign={(repId) => run(() => assignSalesRep(u.id, repId))}
+            onDiscount={can('members.manage') ? (pct) => run(() => setDiscountLimit(u.id, pct)) : undefined}
           />
         ))}
       </View>
@@ -194,6 +196,7 @@ function MemberCard({
   onApprove,
   onRole,
   onAssign,
+  onDiscount,
   roles,
   roleNames,
 }: {
@@ -208,6 +211,7 @@ function MemberCard({
   onApprove: (s: ApprovalStatus) => void;
   onRole: (r: UserRole) => void;
   onAssign: (repId: string | null) => void;
+  onDiscount?: (pct: number) => Promise<void>;
 }) {
   const isCustomer = u.role === 'customer';
   return (
@@ -235,6 +239,9 @@ function MemberCard({
           ) : null}
           {isCustomer ? (
             <Pill label={rep ? `Temsilci: ${rep.full_name}` : 'Temsilci yok'} tone="neutral" icon="badge" />
+          ) : null}
+          {!isCustomer && Number(u.max_discount_pct) > 0 ? (
+            <Pill label={`İskonto limiti %${Number(u.max_discount_pct)}`} tone="neutral" icon="percent" />
           ) : null}
         </View>
       </View>
@@ -312,8 +319,53 @@ function MemberCard({
               ) : null}
             </View>
           )}
+          {!isCustomer && u.role !== 'admin' && onDiscount ? <DiscountLimitEditor member={u} onSave={onDiscount} /> : null}
         </View>
       ) : null}
     </Card>
+  );
+}
+
+/** Yönetici: temsilcinin siparişlerde uygulayabileceği azami iskonto (%). Aşan iskonto yönetici onayına gider. */
+function DiscountLimitEditor({ member, onSave }: { member: Profile; onSave: (pct: number) => Promise<void> }) {
+  const [text, setText] = useState(String(Number(member.max_discount_pct)));
+  const [saving, setSaving] = useState(false);
+  const pct = Number(text.trim().replace(',', '.'));
+  const invalid = !/^\d+([.,]\d{1,2})?$/.test(text.trim()) || pct >= 100;
+  return (
+    <View className="gap-2">
+      <Text variant="label-large">İskonto limiti</Text>
+      <Text variant="body-small" className="text-on-surface-variant">
+        Temsilci siparişleri onaylarken ürün bazında veya fatura altı bu orana kadar iskonto uygulayabilir; üstü yönetici
+        onayına gider.
+      </Text>
+      <View className="flex-row flex-wrap items-center gap-3">
+        <View className="w-32">
+          <TextField
+            label="Azami %"
+            onFilled
+            value={text}
+            onChangeText={setText}
+            keyboardType="decimal-pad"
+            error={invalid ? '0–99 arası' : undefined}
+          />
+        </View>
+        <Button
+          title="Kaydet"
+          icon="check"
+          variant="tonal"
+          loading={saving}
+          disabled={invalid || pct === Number(member.max_discount_pct)}
+          onPress={async () => {
+            setSaving(true);
+            try {
+              await onSave(pct);
+            } finally {
+              setSaving(false);
+            }
+          }}
+        />
+      </View>
+    </View>
   );
 }

@@ -6,7 +6,16 @@ jest.mock('@/services/supabase', () => ({
   supabase: { from: (...a: unknown[]) => mockFrom(...a), rpc: (...a: unknown[]) => mockRpc(...a) },
 }));
 
-import { canDecideOrder, getOrder, listOrders, placeOrder, setOrderStatus } from '@/services/orders';
+import {
+  canDecideOrder,
+  confirmOrderWithDiscounts,
+  decideDiscountApproval,
+  getOrder,
+  listOrders,
+  placeOrder,
+  previewDiscounts,
+  setOrderStatus,
+} from '@/services/orders';
 
 beforeEach(() => {
   mockFrom.mockReset();
@@ -72,5 +81,54 @@ describe('canDecideOrder', () => {
     expect(canDecideOrder({ status: 'pending', user_id: 'c', created_by: null })).toBe(true);
     expect(canDecideOrder({ status: 'pending', user_id: 'c', created_by: 'rep' })).toBe(false);
     expect(canDecideOrder({ status: 'confirmed', user_id: 'c', created_by: 'c' })).toBe(false);
+  });
+});
+
+describe('previewDiscounts', () => {
+  const lines = [
+    { id: 'a', listPrice: 100, quantity: 2 },
+    { id: 'b', listPrice: 50, quantity: 1 },
+  ];
+
+  it('iskontosuz toplam liste toplamıdır, limit aşılmaz', () => {
+    const p = previewDiscounts(lines, {}, 0, 5);
+    expect(p).toMatchObject({ listTotal: 250, subtotal: 250, total: 250, effectivePct: 0, overLimit: false, invalid: false });
+  });
+
+  it('ürün ve fatura altı iskontoyu uygular; limit içinde onaylanır', () => {
+    const p = previewDiscounts(lines, { a: 5 }, 0, 5);
+    expect(p.lines[0]).toEqual({ id: 'a', unitPrice: 95, lineTotal: 190, discountPct: 5 });
+    expect(p.total).toBe(240);
+    expect(p.overLimit).toBe(false);
+    expect(previewDiscounts(lines, {}, 5, 5)).toMatchObject({ total: 237.5, overLimit: false });
+  });
+
+  it('tek başına limit içi ama birlikte limiti aşan iskonto yönetici onayına gider', () => {
+    expect(previewDiscounts(lines, { a: 5, b: 5 }, 5, 5).overLimit).toBe(true);
+    expect(previewDiscounts(lines, { b: 6 }, 0, 5).overLimit).toBe(true);
+    expect(previewDiscounts(lines, {}, 5.01, 5).overLimit).toBe(true);
+  });
+
+  it('geçersiz oranı işaretler', () => {
+    expect(previewDiscounts(lines, { a: NaN }, 0, 5).invalid).toBe(true);
+    expect(previewDiscounts(lines, {}, 100, 5).invalid).toBe(true);
+  });
+});
+
+describe('iskonto servisleri', () => {
+  it('yalnız sıfırdan büyük ürün iskontolarını gönderir ve dönen durumu iletir', async () => {
+    mockRpc.mockResolvedValue({ data: 'awaiting_approval', error: null });
+    await expect(confirmOrderWithDiscounts('o1', { a: 3, b: 0 }, 8)).resolves.toBe('awaiting_approval');
+    expect(mockRpc).toHaveBeenCalledWith('confirm_order_with_discounts', {
+      p_order_id: 'o1',
+      p_item_discounts: { a: 3 },
+      p_order_discount: 8,
+    });
+  });
+
+  it('yönetici iskonto kararını decide_discount_approval ile verir', async () => {
+    mockRpc.mockResolvedValue({ data: null, error: null });
+    await decideDiscountApproval('o1', false);
+    expect(mockRpc).toHaveBeenCalledWith('decide_discount_approval', { p_order_id: 'o1', p_approve: false });
   });
 });

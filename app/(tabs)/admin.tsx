@@ -34,13 +34,13 @@ type Shortcut = {
   label: string;
   icon: 'storefront' | 'receipt-long' | 'inventory-2' | 'category' | 'table-view';
   visible: (can: Can, isAdmin: boolean) => boolean;
-  badge?: 'pending_members';
+  badge?: 'pending_members' | 'pending_discount_approvals';
 };
 
 /** Dar ekranda sol menü yok: yönetim sayfalarına buradan gidilir. */
 const SHORTCUTS: Shortcut[] = [
   { href: '/manage/customers', label: 'Müşteriler', icon: 'storefront', visible: canManageCustomers, badge: 'pending_members' },
-  { href: '/manage/orders', label: 'Siparişler', icon: 'receipt-long', visible: canManageOrders },
+  { href: '/manage/orders', label: 'Siparişler', icon: 'receipt-long', visible: canManageOrders, badge: 'pending_discount_approvals' },
   { href: '/manage/products', label: 'Ürünler', icon: 'inventory-2', visible: canManageCatalog },
   { href: '/manage/categories', label: 'Kategoriler', icon: 'category', visible: canManageCatalog },
   { href: '/manage/data', label: 'Excel ile aktarım', icon: 'table-view', visible: (can) => canManageCatalog(can) || can('members.manage') },

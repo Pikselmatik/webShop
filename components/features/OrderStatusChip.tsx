@@ -6,6 +6,7 @@ import { orderStatusLabels, type OrderStatus } from '@/services/orders';
 
 const tone: Record<OrderStatus, PillTone> = {
   pending: 'warning',
+  awaiting_approval: 'warning',
   confirmed: 'primary',
   shipped: 'primary',
   delivered: 'success',
@@ -14,6 +15,7 @@ const tone: Record<OrderStatus, PillTone> = {
 
 const icon: Record<OrderStatus, ComponentProps<typeof MaterialIcons>['name']> = {
   pending: 'schedule',
+  awaiting_approval: 'admin-panel-settings',
   confirmed: 'check',
   shipped: 'local-shipping',
   delivered: 'done-all',
