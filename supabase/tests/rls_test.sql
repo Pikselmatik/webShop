@@ -176,7 +176,7 @@ begin
       jsonb_build_array(jsonb_build_object('product_id', v_pid, 'quantity', 1)), null);
     raise exception 'iç sipariş fonksiyonu doğrudan çağrılamamalı';
   exception when insufficient_privilege then null; end;
-  update public.orders set status = 'delivered' where id = v_order;
+  update public.orders set status = 'cancelled' where id = v_order;
   if (select status from public.orders where id = v_order) <> 'confirmed' then raise exception 'temsilci durumu doğrudan değiştirememeli'; end if;
   -- Temsilci müşteri satırını güncelleyemez (RLS: 0 satır etkilenir)
   update public.profiles set sales_rep_id = null, phone = '9' where id = '00000000-0000-0000-0000-000000000005';
@@ -242,7 +242,7 @@ declare v_stock int;
 begin
   if (public.my_notifications() ->> 'pending_orders')::int <> 2 then raise exception 'temsilci bekleyen 2 siparişi görmeli'; end if;
   begin
-    perform public.set_order_status((select id from public.orders where note = 'Bayi 1'), 'shipped');
+    perform public.set_order_status((select id from public.orders where note = 'Bayi 1'), 'pending');
     raise exception 'yalnız onay / iptal olmalı';
   exception when invalid_parameter_value then null; end;
   perform public.set_order_status((select id from public.orders where note = 'Bayi 1'), 'confirmed');
@@ -494,6 +494,21 @@ do $$ begin
   delete from public.role_permissions where role_key = 'sales_rep' and permission_key = 'orders.place_for_customers';
   if (select sales_rep_id from public.profiles where id = '00000000-0000-0000-0000-000000000006') is not null then
     raise exception 'izin kaldırılınca temsilci ataması kalkmalı';
+  end if;
+end $$;
+-- Onay son adımdır: kargo / teslim durumu ve eski yardımcı fonksiyonlar yok; açık sipariş = karar bekleyen
+do $$ begin
+  if exists (select 1 from pg_enum e join pg_type t on t.oid = e.enumtypid
+             where t.typname = 'order_status' and e.enumlabel in ('shipped', 'delivered')) then
+    raise exception 'sipariş durumunda kargo / teslim olmamalı';
+  end if;
+  if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+             where n.nspname = 'public' and p.proname in ('can_manage_order', 'is_approved_customer', 'is_sales_rep')) then
+    raise exception 'kullanılmayan yardımcı fonksiyonlar kaldırılmalı';
+  end if;
+  if (public.admin_dashboard() ->> 'open_orders')::int
+     <> (select count(*) from public.orders where status in ('pending', 'awaiting_approval')) then
+    raise exception 'açık sipariş yalnız karar bekleyenleri saymalı';
   end if;
 end $$;
 reset role;
