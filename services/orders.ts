@@ -12,14 +12,12 @@ export type OrderWithItems = Order & {
   creator?: { full_name: string } | null;
 };
 
-export const ORDER_STATUSES: OrderStatus[] = ['pending', 'awaiting_approval', 'confirmed', 'shipped', 'delivered', 'cancelled'];
+export const ORDER_STATUSES: OrderStatus[] = ['pending', 'awaiting_approval', 'confirmed', 'cancelled'];
 
 export const orderStatusLabels: Record<OrderStatus, string> = {
   pending: 'Onay bekliyor',
   awaiting_approval: 'Yönetici onayında',
   confirmed: 'Onaylandı',
-  shipped: 'Kargoya verildi',
-  delivered: 'Teslim edildi',
   cancelled: 'İptal edildi',
 };
 

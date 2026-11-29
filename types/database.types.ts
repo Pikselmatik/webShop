@@ -439,7 +439,6 @@ export type Database = {
         }
         Returns: string
       }
-      can_manage_order: { Args: { p_order_id: string }; Returns: boolean }
       confirm_order_with_discounts: {
         Args: { p_item_discounts?: Json; p_order_discount?: number; p_order_id: string }
         Returns: Database["public"]["Enums"]["order_status"]
@@ -453,9 +452,7 @@ export type Database = {
       member_email: { Args: { p_user_id: string }; Returns: string }
       my_notifications: { Args: never; Returns: Json }
       my_permissions: { Args: never; Returns: string[] }
-      is_approved_customer: { Args: never; Returns: boolean }
       is_my_customer: { Args: { p_customer_id: string }; Returns: boolean }
-      is_sales_rep: { Args: never; Returns: boolean }
       place_order: { Args: { p_items: Json; p_note?: string }; Returns: string }
       place_order_for_customer: {
         Args: { p_customer_id: string; p_items: Json; p_note?: string }
@@ -503,8 +500,6 @@ export type Database = {
         | "pending"
         | "awaiting_approval"
         | "confirmed"
-        | "shipped"
-        | "delivered"
         | "cancelled"
     }
     CompositeTypes: {
@@ -638,8 +633,6 @@ export const Constants = {
         "pending",
         "awaiting_approval",
         "confirmed",
-        "shipped",
-        "delivered",
         "cancelled",
       ],
     },
